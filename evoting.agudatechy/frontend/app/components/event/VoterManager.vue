@@ -82,7 +82,7 @@
                     <button class="btn btn-link btn-sm text-muted ms-auto" @click="clearSelection">Clear selection</button>
                 </div>
                 <div class="table-responsive">
-                    <table class="table-b">
+                    <table v-stack class="table-b">
                         <thead>
                             <tr>
                                 <th class="pe-0" style="width: 36px">
@@ -105,11 +105,11 @@
                         </thead>
                         <tbody>
                             <tr v-for="v in paged" :key="v.id" :class="{ 'row-selected': selected.has(v.id) }">
-                                <td class="pe-0">
+                                <td class="pe-0 stack-corner">
                                     <input class="form-check-input" type="checkbox" :checked="selected.has(v.id)"
                                         :aria-label="`Select ${v.name || 'voter'}`" @change="toggleSelect(v.id)" />
                                 </td>
-                                <td style="min-width: 200px">
+                                <td class="stack-title" style="min-width: 200px">
                                     <div class="fw-semibold text-ink">
                                         {{ v.name || 'Anonymous' }}
                                         <span v-if="duplicates.get(v.id)" class="dup-chip" :class="duplicates.get(v.id)![0]!.kind"

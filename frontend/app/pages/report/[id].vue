@@ -57,11 +57,11 @@
             <!-- Winners at a glance -->
             <section class="block">
                 <h2>{{ final ? 'Winners' : 'Currently leading' }}</h2>
-                <table class="winners">
+                <table v-stack class="winners">
                     <thead><tr><th>Category</th><th>{{ final ? 'Winner' : 'Leading' }}</th><th class="num">Votes</th><th class="num">Share</th><th class="num">Margin</th></tr></thead>
                     <tbody>
                         <tr v-for="cat in results.categories" :key="cat.id">
-                            <td class="cat-name">{{ cat.name }}</td>
+                            <td class="cat-name stack-title">{{ cat.name }}</td>
                             <td v-if="isMotion(cat)"><b :class="cat.motion?.passed ? 'pass' : 'fail'">{{ cat.motion?.decided ? (cat.motion.passed ? '✓ Passed' : '✗ Not passed') : 'No votes' }}</b>
                                 <span class="muted small"> · {{ passRuleLabel(cat.pass_rule) }}</span></td>
                             <td v-else>
@@ -182,12 +182,12 @@
                         Who voted, and when. It never shows how anyone voted: Ballotify doesn’t record that.
                         {{ formatNumber(votedCount) }} of {{ formatNumber(voters.length) }} voters voted.
                     </p>
-                    <div class="table-wrap"><table class="register">
+                    <div class="table-wrap"><table v-stack class="register">
                         <thead><tr><th>#</th><th>Voter</th><th v-if="hasIds">{{ event.member_id_label || 'ID' }}</th><th>Status</th><th>Voted at</th></tr></thead>
                         <tbody>
                             <tr v-for="(v, i) in register" :key="v.id">
-                                <td class="muted">{{ i + 1 }}</td>
-                                <td>{{ v.name || 'Anonymous code' }}</td>
+                                <td class="muted stack-hide">{{ i + 1 }}</td>
+                                <td class="stack-title">{{ v.name || 'Anonymous code' }}</td>
                                 <td v-if="hasIds" class="mono">{{ v.member_id || '' }}</td>
                                 <td><span class="status" :class="v.used_at ? 'yes' : 'no'">{{ v.used_at ? 'Voted' : 'Did not vote' }}</span></td>
                                 <td>{{ v.used_at ? formatDate(v.used_at, true) : '' }}</td>
@@ -204,11 +204,11 @@
                         <div><span>Platform fee ({{ earnings.fee_percent }}%)</span><b>{{ formatNaira(earnings.fee_naira) }}</b></div>
                         <div class="accent"><span>Organiser’s share</span><b>{{ formatNaira(earnings.net_naira) }}</b></div>
                     </div>
-                    <div class="table-wrap"><table class="register">
+                    <div class="table-wrap"><table v-stack class="register">
                         <thead><tr><th>Voter</th><th>For</th><th class="num">Votes</th><th class="num">Paid</th><th>When</th></tr></thead>
                         <tbody>
                             <tr v-for="(r, i) in earnings.recent" :key="i">
-                                <td>{{ r.buyer }}</td><td>{{ r.candidate }}</td>
+                                <td class="stack-title">{{ r.buyer }}</td><td>{{ r.candidate }}</td>
                                 <td class="num">{{ formatNumber(r.quantity) }}</td><td class="num">{{ formatNaira(r.amount_naira) }}</td>
                                 <td>{{ r.paid_at ? formatDate(r.paid_at, true) : '' }}</td>
                             </tr>

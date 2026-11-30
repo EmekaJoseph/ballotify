@@ -8,13 +8,13 @@
             <div v-if="loading" class="p-4 d-grid gap-2"><div v-for="i in 3" :key="i" class="skeleton" style="height: 44px"></div></div>
             <EmptyState v-else-if="!rows.length" icon="bi-bank" title="No paid-voting events yet" text="Events with paid voting appear here once fans start paying." />
             <div v-else class="table-responsive">
-                <table class="table-b">
+                <table v-stack class="table-b">
                     <thead>
                         <tr><th>Event</th><th>Organiser’s bank</th><th class="text-end">Raised</th><th class="text-end">Fee</th><th class="text-end">Paid out</th><th class="text-end">Owed</th><th></th></tr>
                     </thead>
                     <tbody>
                         <tr v-for="r in rows" :key="r.id">
-                            <td style="min-width: 180px">
+                            <td class="stack-title" style="min-width: 180px">
                                 <div class="fw-semibold text-ink">{{ r.name }}</div>
                                 <div class="small text-muted">{{ r.organiser?.name }} · <StatusBadge :status="r.status" /></div>
                                 <div v-if="r.late_payments" class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle"></i> {{ r.late_payments }} late payment(s) to refund</div>

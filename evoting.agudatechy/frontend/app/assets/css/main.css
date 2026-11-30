@@ -273,6 +273,31 @@ a { text-decoration: none; }
 .table-b tr:last-child td { border-bottom: 0; }
 .table-b tbody tr { transition: background-color .12s; }
 .table-b tbody tr:hover { background: var(--surface-2); }
+
+/* Phones: tables marked v-stack show each row as a card, the column name beside each value. */
+@media screen and (max-width: 767.98px) {
+    table.stack, table.stack tbody { display: block; width: 100%; min-width: 0; }
+    table.stack thead { display: none; }
+    table.stack tr { display: flex; flex-direction: column; position: relative; padding: .75rem 1rem; border-bottom: 1px solid var(--line); }
+    table.stack tbody tr:last-child { border-bottom: 0; }
+    table.stack td {
+        display: flow-root; width: auto !important; min-width: 0 !important; padding: .3rem 0 !important;
+        border: 0 !important; background: transparent !important; text-align: right;
+    }
+    table.stack td::before {
+        content: attr(data-label); float: left; max-width: 45%; margin-right: 1rem; text-align: left;
+        font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); line-height: 1.9;
+    }
+    table.stack td[data-label=""]::before { content: none; }
+    /* The main cell (name, event...) leads the card, full width, no label. */
+    table.stack td.stack-title { order: -1; text-align: left; padding-bottom: .35rem !important; }
+    table.stack td.stack-title::before { content: none; }
+    table.stack td.stack-hide { display: none; }
+    /* A selection checkbox sits in the card's top-right corner. */
+    table.stack td.stack-corner { position: absolute; top: .8rem; right: 1rem; padding: 0 !important; }
+    table.stack tr:has(.stack-corner) td.stack-title { padding-right: 2rem !important; }
+    table.stack tr.row-selected { background: rgba(5, 133, 128, .05); }
+}
 .code-chip {
     font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 600; font-size: .85rem; letter-spacing: .06em;
     background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); padding: .2rem .5rem; border-radius: 8px;

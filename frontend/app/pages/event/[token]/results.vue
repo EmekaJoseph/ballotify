@@ -32,7 +32,8 @@
                 <button class="btn btn-outline-light-on-dark btn-sm" :disabled="refreshing" @click="fetchResults(true)">
                     {{ t('res.refresh') }}
                 </button>
-                <button class="btn btn-light-on-dark btn-sm" @click="togglePresent">
+                <!-- Full-screen presenting: desktop and tablets only -->
+                <button class="btn btn-light-on-dark btn-sm d-none d-md-inline-block" @click="togglePresent">
                     {{ presenting ? t('res.exit') : t('res.present') }}
                 </button>
             </ResultsHeader>

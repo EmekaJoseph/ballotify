@@ -30,13 +30,13 @@
 
         <div v-if="rows.length || removed.size" class="mt-3 border rounded-3 overflow-hidden">
           <div class="preview">
-            <table class="table-b small mb-0">
+            <table v-stack class="table-b small mb-0">
                 <thead><tr><th>#</th><th>Category</th><th>Name</th><th>Description</th><th></th></tr></thead>
                 <tbody>
                     <tr v-for="(r, i) in rows.slice(0, PREVIEW_MAX)" :key="origin[i]">
-                        <td class="text-muted">{{ i + 1 }}</td>
+                        <td class="text-muted stack-hide">{{ i + 1 }}</td>
                         <td :class="{ 'text-danger': !r.category }">{{ r.category || 'missing' }}</td>
-                        <td :class="{ 'text-danger': !r.name }">{{ r.name || 'missing' }}</td>
+                        <td class="stack-title" :class="{ 'text-danger': !r.name }">{{ r.name || 'missing' }}</td>
                         <td class="text-muted desc-cell" :class="{ 'text-danger': (r.description?.length ?? 0) > 280 }">{{ r.description || '—' }}</td>
                         <td class="text-end">
                             <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Leave this row out" :aria-label="`Leave out row ${i + 1}`" @click="removeRow(i)">

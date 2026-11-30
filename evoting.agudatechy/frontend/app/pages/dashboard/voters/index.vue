@@ -17,13 +17,13 @@
                 <NewEventButton />
             </EmptyState>
             <div v-else class="table-responsive">
-                <table class="table-b">
+                <table v-stack class="table-b">
                     <thead>
                         <tr><th>Event</th><th>Status</th><th>Codes</th><th style="min-width: 200px">Turnout</th><th></th></tr>
                     </thead>
                     <tbody>
                         <tr v-for="ev in events" :key="ev.id">
-                            <td><NuxtLink :to="`/dashboard/events/${ev.id}?tab=voters`" class="fw-semibold text-ink">{{ ev.name }}</NuxtLink></td>
+                            <td class="stack-title"><NuxtLink :to="`/dashboard/events/${ev.id}?tab=voters`" class="fw-semibold text-ink">{{ ev.name }}</NuxtLink></td>
                             <td><StatusBadge :status="ev.status" :draft="isDraft(ev)" /></td>
                             <td class="text-nowrap">{{ formatNumber(ev.voted_count) }} / {{ formatNumber(ev.voters_count) }}</td>
                             <td>

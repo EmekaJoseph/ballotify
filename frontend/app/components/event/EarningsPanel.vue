@@ -21,11 +21,11 @@
                             <button class="btn btn-ghost btn-icon btn-sm" title="Refresh" aria-label="Refresh" @click="load"><i class="bi bi-arrow-clockwise"></i></button></div>
                         <EmptyState v-if="!data.recent.length" icon="bi-heart" title="No votes yet" text="Share the voting link: votes appear here as fans pay." />
                         <div v-else class="table-responsive">
-                            <table class="table-b">
+                            <table v-stack class="table-b">
                                 <thead><tr><th>Voter</th><th>For</th><th class="text-end">Votes</th><th class="text-end">Paid</th><th>When</th></tr></thead>
                                 <tbody>
                                     <tr v-for="(r, i) in data.recent" :key="i" :class="{ 'text-muted': r.status !== 'success' }">
-                                        <td>{{ r.buyer }}</td>
+                                        <td class="stack-title">{{ r.buyer }}</td>
                                         <td class="fw-semibold text-ink">{{ r.candidate }}<span v-if="r.status === 'late'" class="pill pill-failed ms-1">Late</span></td>
                                         <td class="text-end">{{ formatNumber(r.quantity) }}</td>
                                         <td class="text-end">{{ formatNaira(r.amount_naira) }}</td>

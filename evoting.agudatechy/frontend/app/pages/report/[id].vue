@@ -44,11 +44,11 @@
             <!-- Winners at a glance -->
             <section class="block">
                 <h2>{{ final ? 'Winners' : 'Currently leading' }}</h2>
-                <table class="winners">
+                <table v-stack class="winners">
                     <thead><tr><th>Category</th><th>{{ final ? 'Winner' : 'Leading' }}</th><th class="num">Votes</th><th class="num">Share</th><th class="num">Margin</th></tr></thead>
                     <tbody>
                         <tr v-for="cat in results.categories" :key="cat.id">
-                            <td class="cat-name">{{ cat.name }}</td>
+                            <td class="cat-name stack-title">{{ cat.name }}</td>
                             <td>
                                 <template v-if="!winnersOf(cat).length"><span class="muted">No votes</span></template>
                                 <template v-else>
@@ -149,12 +149,12 @@
                     Who voted, and when. It never shows how anyone voted: this system doesn’t record that.
                     {{ formatNumber(votedCount) }} of {{ formatNumber(voters.length) }} voters voted.
                 </p>
-                <div class="table-wrap"><table class="register">
+                <div class="table-wrap"><table v-stack class="register">
                     <thead><tr><th>#</th><th>Voter</th><th v-if="hasIds">ID</th><th>Status</th><th>Voted at</th></tr></thead>
                     <tbody>
                         <tr v-for="(v, i) in register" :key="v.id">
-                            <td class="muted">{{ i + 1 }}</td>
-                            <td>{{ v.name || 'Anonymous code' }}</td>
+                            <td class="muted stack-hide">{{ i + 1 }}</td>
+                            <td class="stack-title">{{ v.name || 'Anonymous code' }}</td>
                             <td v-if="hasIds" class="mono">{{ v.member_id || '' }}</td>
                             <td><span class="status" :class="v.used_at ? 'yes' : 'no'">{{ v.used_at ? 'Voted' : 'Did not vote' }}</span></td>
                             <td>{{ v.used_at ? formatDate(v.used_at, true) : '' }}</td>

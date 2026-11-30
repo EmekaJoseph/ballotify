@@ -17,12 +17,12 @@
             text="Sign-ins, account security changes and admin actions on accounts appear here." />
 
         <div v-else-if="page" class="table-responsive" :class="{ 'opacity-50': loading }">
-            <table class="table-b">
+            <table v-stack class="table-b">
                 <thead><tr><th>When</th><th>What happened</th><th>Account</th><th>By</th><th>IP address</th></tr></thead>
                 <tbody>
                     <tr v-for="e in page.data" :key="e.id">
                         <td class="small text-nowrap" :title="formatDate(e.created_at, true)">{{ when(e.created_at) }}</td>
-                        <td style="min-width: 240px">
+                        <td class="stack-title" style="min-width: 240px">
                             <span class="kind" :class="tone(e.action)"><i class="bi" :class="icon(e.action)"></i></span>
                             <span class="text-ink">{{ e.description }}</span>
                         </td>

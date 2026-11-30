@@ -26,13 +26,13 @@
         <div class="mt-3 border rounded-3 overflow-hidden">
             <div v-if="!rows.length" class="text-center text-muted small py-4">Nothing added yet.</div>
             <div v-else class="table-responsive">
-                <table class="table-b small mb-0">
+                <table v-stack class="table-b small mb-0">
                     <thead><tr><th style="width: 40px">#</th><th>Category</th><th>Name</th><th>Description</th><th></th></tr></thead>
                     <tbody>
                         <tr v-for="(r, i) in rows" :key="r.key">
-                            <td class="text-muted">{{ i + 1 }}</td>
+                            <td class="text-muted stack-hide">{{ i + 1 }}</td>
                             <td class="text-break">{{ categoryName(r.categoryId) }}</td>
-                            <td class="fw-semibold text-ink text-break">{{ r.name }}</td>
+                            <td class="fw-semibold text-ink text-break stack-title">{{ r.name }}</td>
                             <td class="text-muted text-break">{{ r.description || '—' }}</td>
                             <td class="text-end">
                                 <button type="button" class="btn btn-ghost btn-icon btn-sm" :aria-label="`Remove ${r.name}`" title="Remove" @click="rows.splice(i, 1)">

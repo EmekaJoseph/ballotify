@@ -135,11 +135,11 @@
 
                 <!-- Organisers -->
                 <div v-else-if="tab === 'users' && page" class="table-responsive" :class="{ 'opacity-50': loading }">
-                    <table class="table-b">
+                    <table v-stack class="table-b">
                         <thead><tr><th>Organiser</th><th>Joined</th><th>Events</th><th>Status</th><th></th></tr></thead>
                         <tbody>
                             <tr v-for="u in (page.data as PlatformUser[])" :key="u.id">
-                                <td>
+                                <td class="stack-title">
                                     <div class="fw-semibold text-ink text-break">
                                         {{ u.name }}
                                         <span v-if="u.is_admin" class="pill pill-violet ms-1">Admin</span>
@@ -179,11 +179,11 @@
 
                 <!-- Events -->
                 <div v-else-if="tab === 'events' && page" class="table-responsive" :class="{ 'opacity-50': loading }">
-                    <table class="table-b">
+                    <table v-stack class="table-b">
                         <thead><tr><th>Event</th><th>Organiser</th><th>Status</th><th>Plan</th><th>Turnout</th><th></th></tr></thead>
                         <tbody>
                             <tr v-for="ev in (page.data as PlatformEvent[])" :key="ev.id">
-                                <td>
+                                <td class="stack-title">
                                     <div class="fw-semibold text-ink text-break">{{ ev.name }}</div>
                                     <div class="small text-muted">{{ ev.voting_mode === 'paid' ? 'Paid voting' : 'Secret ballot' }} · {{ formatDate(ev.created_at) }}</div>
                                 </td>
@@ -220,11 +220,11 @@
 
                 <!-- Payments -->
                 <div v-else-if="tab === 'payments' && page" class="table-responsive" :class="{ 'opacity-50': loading }">
-                    <table class="table-b">
+                    <table v-stack class="table-b">
                         <thead><tr><th>Payment</th><th>Organiser</th><th>Event</th><th>Amount</th><th>Status</th></tr></thead>
                         <tbody>
                             <tr v-for="pay in (page.data as PlatformPayment[])" :key="pay.id">
-                                <td>
+                                <td class="stack-title">
                                     <div class="mono small text-ink">{{ pay.reference }}</div>
                                     <div class="small text-muted">{{ formatDate(pay.paid_at ?? pay.created_at, true) }}<template v-if="pay.channel"> · {{ pay.channel }}</template></div>
                                 </td>

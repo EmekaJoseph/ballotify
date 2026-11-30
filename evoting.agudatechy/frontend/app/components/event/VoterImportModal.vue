@@ -30,12 +30,12 @@
 
         <div v-if="rows.length || removed.size" class="mt-3 border rounded-3 overflow-hidden">
           <div class="preview">
-            <table class="table-b small mb-0">
+            <table v-stack class="table-b small mb-0">
                 <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th v-if="withId">ID</th><th></th></tr></thead>
                 <tbody>
                     <tr v-for="(r, i) in rows.slice(0, PREVIEW_MAX)" :key="origin[i]">
-                        <td class="text-muted">{{ i + 1 }}</td>
-                        <td>
+                        <td class="text-muted stack-hide">{{ i + 1 }}</td>
+                        <td class="stack-title">
                             {{ r.name || '—' }}
                             <i v-if="rowMatches.get(i)" class="bi bi-files text-warning ms-1" :title="rowMatches.get(i)!.map(describeMatch).join('\n')"></i>
                         </td>

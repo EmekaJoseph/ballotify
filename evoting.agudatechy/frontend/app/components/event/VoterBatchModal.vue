@@ -30,7 +30,7 @@
         <div class="mt-3 border rounded-3 overflow-hidden">
             <div v-if="!rows.length" class="text-center text-muted small py-4">Nothing added yet.</div>
             <div v-else class="table-responsive">
-                <table class="table-b small mb-0">
+                <table v-stack class="table-b small mb-0">
                     <thead>
                         <tr>
                             <th style="width: 40px">#</th><th>Name</th><th>Email</th><th>Phone</th><th>Member ID</th><th></th>
@@ -38,8 +38,8 @@
                     </thead>
                     <tbody>
                         <tr v-for="(r, i) in rows" :key="r.key">
-                            <td class="text-muted">{{ i + 1 }}</td>
-                            <td class="fw-semibold text-ink text-break">
+                            <td class="text-muted stack-hide">{{ i + 1 }}</td>
+                            <td class="fw-semibold text-ink text-break stack-title">
                                 {{ r.name || '—' }}
                                 <i v-if="r.note" class="bi bi-files text-warning ms-1" :title="r.note"></i>
                             </td>
