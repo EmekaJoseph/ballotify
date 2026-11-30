@@ -4,7 +4,7 @@
         <div class="container position-relative">
             <div class="row align-items-center g-5">
                 <div class="col-lg-7 text-center text-lg-start fade-up">
-                    <span class="eyebrow dark mb-4">Secret ballot elections</span>
+                    <span class="eyebrow dark mb-4"><i class="bi bi-shield-lock"></i> Secret ballot elections</span>
                     <h1 class="display-title text-white mb-4">
                         Fair, secret elections,<br />
                         <span class="text-gradient-light">run online.</span>
@@ -15,24 +15,24 @@
                     </p>
 
                     <div v-if="auth.isAuthenticated" class="d-flex justify-content-center justify-content-lg-start">
-                        <NuxtLink to="/dashboard" class="btn btn-light-on-dark btn-lg">Go to your dashboard</NuxtLink>
+                        <NuxtLink to="/dashboard" class="btn btn-light-on-dark btn-lg">Go to your dashboard <i class="bi bi-arrow-right"></i></NuxtLink>
                     </div>
                     <div v-else class="d-flex flex-column flex-sm-row gap-3 justify-content-center justify-content-lg-start">
-                        <NuxtLink to="/signup" class="btn btn-light-on-dark btn-lg">Create an account</NuxtLink>
-                        <NuxtLink to="/login" class="btn btn-outline-light-on-dark btn-lg">Sign in</NuxtLink>
+                        <NuxtLink to="/signup" class="btn btn-light-on-dark btn-lg">Create an account <i class="bi bi-arrow-right"></i></NuxtLink>
+                        <NuxtLink to="/login" class="btn btn-outline-light-on-dark btn-lg"><i class="bi bi-box-arrow-in-right"></i> Sign in</NuxtLink>
                     </div>
 
                     <div class="d-flex flex-wrap gap-4 justify-content-center justify-content-lg-start mt-5 hero-points">
-                        <span>One vote per code</span>
-                        <span>Votes stay secret</span>
-                        <span>Results when voting closes</span>
+                        <span><i class="bi bi-shield-check"></i> One vote per code</span>
+                        <span><i class="bi bi-incognito"></i> Votes stay secret</span>
+                        <span><i class="bi bi-bar-chart-line"></i> Results when voting closes</span>
                     </div>
                 </div>
                 <div class="col-lg-5 text-center fade-up" style="animation-delay: .12s">
                     <!-- A small mock ballot: shows what voters see, without being a real form. -->
                     <div class="mock" aria-hidden="true">
                         <div class="mock-top">
-                            <span class="mock-chip">Secret ballot</span>
+                            <span class="mock-chip"><i class="bi bi-shield-lock"></i> Secret ballot</span>
                             <span class="mock-code">Code · K7Q-29X</span>
                         </div>
                         <div class="mock-title">President</div>
@@ -42,7 +42,7 @@
                             <span class="flex-grow-1 text-start">{{ c }}</span>
                             <span class="mock-radio"><i v-if="i === 1" class="bi bi-check-lg"></i></span>
                         </div>
-                        <div class="mock-btn">Review and submit</div>
+                        <div class="mock-btn">Review and submit <i class="bi bi-arrow-right"></i></div>
                         <div class="mock-turnout">
                             <div class="d-flex justify-content-between"><span>Turnout</span><b>68%</b></div>
                             <div class="mock-bar"><span style="width: 68%"></span></div>

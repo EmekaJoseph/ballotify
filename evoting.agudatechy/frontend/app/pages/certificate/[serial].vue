@@ -1,8 +1,8 @@
 <template>
     <div class="cert-page">
         <div class="toolbar no-print">
-            <NuxtLink :to="`/verify/${serial}`" class="btn btn-ghost btn-sm">Verification page</NuxtLink>
-            <button class="btn btn-primary btn-sm" :disabled="!cert" @click="print">Print / Save as PDF</button>
+            <NuxtLink :to="`/verify/${serial}`" class="btn btn-ghost btn-sm"><i class="bi bi-patch-check"></i> Verification page</NuxtLink>
+            <button class="btn btn-primary btn-sm" :disabled="!cert" @click="print"><i class="bi bi-printer"></i> Print / Save as PDF</button>
         </div>
 
         <div v-if="loading" class="sheet"><div class="skeleton mb-3" style="height: 40px"></div><div class="skeleton" style="height: 300px"></div></div>

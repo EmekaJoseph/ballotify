@@ -22,5 +22,9 @@ const support = useSupport();
 .support-fab .bi { font-size: 1.35rem; }
 .support-fab:hover { color: #fff; transform: translateY(-2px); }
 @media print { .support-fab { display: none; } }
-@media (max-width: 575.98px) { .support-fab .label { display: none; } .support-fab { width: 52px; padding: 0; justify-content: center; } }
+@media (max-width: 575.98px) {
+    .support-fab .label { display: none; }
+    /* Raised clear of the phone browser's bottom bar and the edge of the screen. */
+    .support-fab { width: 52px; padding: 0; justify-content: center; bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+}
 </style>

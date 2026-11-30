@@ -14,7 +14,7 @@ export default defineNuxtConfig({
   ],
 
   app: {
-    // baseURL: '/v1/',
+    baseURL: '/v1/',
     pageTransition: { name: 'page', mode: 'out-in' },
     head: {
       htmlAttrs: { lang: 'en', 'data-theme': 'light', 'data-bs-theme': 'light' },

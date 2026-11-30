@@ -7,9 +7,9 @@
                     <h2 class="text-white fw-800 display-6 mb-3" style="letter-spacing: -.03em">Fair votes,<br />instant results.</h2>
                     <p class="side-text mb-4">Run elections, awards and polls with one-time voter codes and a live results board.</p>
                     <ul class="list-unstyled d-grid gap-3 side-text mb-0">
-                        <li>Set up a ballot in minutes</li>
-                        <li>Thousands of voter codes in one click</li>
-                        <li>Works on any phone or laptop</li>
+                        <li><i class="bi bi-check-circle-fill"></i> Set up a ballot in minutes</li>
+                        <li><i class="bi bi-check-circle-fill"></i> Thousands of voter codes in one click</li>
+                        <li><i class="bi bi-check-circle-fill"></i> Works on any phone or laptop</li>
                     </ul>
                 </div>
                 <div class="side-text small">© {{ year }} Agudatechy</div>

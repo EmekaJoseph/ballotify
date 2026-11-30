@@ -40,14 +40,14 @@
                         <div class="hm-title">Annual Elections 2026</div>
                         <div class="hm-open"><span class="hm-dot sm"></span> Open · closes in 3h 12m</div>
                     </div>
-                    <div class="hm-voter">Voting as <b>Tolu A.</b></div>
+                    <div class="hm-voter"><i class="bi bi-person-check"></i> Voting as <b>Tolu A.</b></div>
                     <div class="hm-caps px-1 mb-2">President <span class="hm-muted fw-normal">· pick one</span></div>
                     <div v-for="(c, i) in candidates" :key="c.name" class="hm-cand" :class="{ on: selected === i }">
                         <span class="hm-av" :style="{ background: c.color }">{{ initials(c.name) }}</span>
                         <span class="hm-cname">{{ c.name }}</span>
                         <span class="hm-radio"><i class="bi bi-check-lg"></i></span>
                     </div>
-                    <div class="hm-btn" :class="{ ready: selected !== null }">Review my vote</div>
+                    <div class="hm-btn" :class="{ ready: selected !== null }">Review my vote <i class="bi bi-arrow-right"></i></div>
                 </div>
             </div>
 

@@ -17,16 +17,16 @@
                         <div class="d-flex flex-column flex-sm-row gap-3 justify-content-center justify-content-lg-start">
                             <NuxtLink :to="ctaLink" class="btn btn-light-on-dark btn-lg">
                                 {{ auth.isAuthenticated ? 'Go to dashboard' : 'Create your first event' }}
-                               
+                                <i class="bi bi-arrow-right"></i>
                             </NuxtLink>
                             <NuxtLink to="/demo/vote" class="btn btn-outline-light-on-dark btn-lg">
-                                Try the demo ballot
+                                <i class="bi bi-play-circle"></i> Try the demo ballot
                             </NuxtLink>
                         </div>
                         <div class="d-flex flex-wrap gap-4 justify-content-center justify-content-lg-start mt-5 hero-points">
-                            <span>One vote per code</span>
-                            <span>Mobile-first ballot</span>
-                            <span>Live results</span>
+                            <span><i class="bi bi-shield-check"></i> One vote per code</span>
+                            <span><i class="bi bi-phone"></i> Mobile-first ballot</span>
+                            <span><i class="bi bi-lightning-charge"></i> Live results</span>
                         </div>
                     </div>
                     <div class="col-lg-6 fade-up" style="animation-delay: .12s">
@@ -40,11 +40,11 @@
         <section class="border-bottom bg-surface">
             <div class="container py-4">
                 <div class="d-flex flex-wrap justify-content-center gap-3 gap-md-5 use-cases">
-                    <span>Associations &amp; cooperatives</span>
-                    <span>Churches &amp; ministries</span>
-                    <span>Staff &amp; board votes</span>
+                    <span><i class="bi bi-people"></i> Associations &amp; cooperatives</span>
+                    <span><i class="bi bi-house-heart"></i> Churches &amp; ministries</span>
+                    <span><i class="bi bi-building"></i> Staff &amp; board votes</span>
                     <span>Award nights</span>
-                    <span>Schools &amp; unions</span>
+                    <span><i class="bi bi-mortarboard"></i> Schools &amp; unions</span>
                 </div>
             </div>
         </section>
@@ -60,6 +60,7 @@
                 <div class="row g-4">
                     <div v-for="f in features" :key="f.title" class="col-md-6 col-lg-4">
                         <div class="card-b pad hoverable h-100">
+                            <div class="icon-tile mb-3" :class="f.tone"><i class="bi" :class="f.icon"></i></div>
                             <h3 class="h5 fw-800 mb-2">{{ f.title }}</h3>
                             <p class="text-muted mb-0">{{ f.text }}</p>
                         </div>
@@ -98,7 +99,7 @@
                             The server checks every ballot, not the browser. Voting windows, one-vote-per-code and
                             category rules can't be bypassed, and code guessing is rate-limited.
                         </p>
-                        <NuxtLink to="/demo/results" class="btn btn-soft">See demo results</NuxtLink>
+                        <NuxtLink to="/demo/results" class="btn btn-soft">See demo results <i class="bi bi-arrow-right"></i></NuxtLink>
                     </div>
                     <div class="col-lg-7">
                         <div class="row g-3">
@@ -129,10 +130,10 @@
                             card, transfer or USSD. Votes count the moment Paystack confirms, and you watch a live leaderboard.
                         </p>
                         <ul class="list-unstyled d-grid gap-2 mb-4">
-                            <li v-for="p in awardPoints" :key="p" class="d-flex gap-2"><span>{{ p }}</span></li>
+                            <li v-for="p in awardPoints" :key="p" class="d-flex gap-2"><i class="bi bi-check2-circle text-brand"></i><span>{{ p }}</span></li>
                         </ul>
                         <NuxtLink :to="auth.isAuthenticated ? '/dashboard/events/create?template=award_night' : '/signup'" class="btn btn-primary">
-                            Start an award night
+                            Start an award night <i class="bi bi-arrow-right"></i>
                         </NuxtLink>
                     </div>
                     <div class="col-lg-6 order-lg-1">
@@ -167,7 +168,7 @@
                 </div>
                 <div class="d-grid gap-2">
                     <details v-for="(f, i) in faqs" :key="f.q" class="faq card-b" :open="i === 0">
-                        <summary>{{ f.q }}</summary>
+                        <summary>{{ f.q }}<i class="bi bi-chevron-down"></i></summary>
                         <p class="text-muted mb-0">{{ f.a }}</p>
                     </details>
                 </div>
@@ -182,7 +183,7 @@
                         <h2 class="section-title text-white mb-3">Ready to run your next vote?</h2>
                         <p class="hero-lead mx-auto mb-4">Set up your first event and share the voting link today.</p>
                         <div class="d-flex flex-column flex-sm-row gap-3 justify-content-center">
-                            <NuxtLink :to="ctaLink" class="btn btn-light-on-dark btn-lg">Get started free</NuxtLink>
+                            <NuxtLink :to="ctaLink" class="btn btn-light-on-dark btn-lg">Get started free <i class="bi bi-arrow-right"></i></NuxtLink>
                             <NuxtLink to="/demo/vote" class="btn btn-outline-light-on-dark btn-lg">Try the demo</NuxtLink>
                         </div>
                     </div>
