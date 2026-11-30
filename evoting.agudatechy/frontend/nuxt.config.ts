@@ -14,6 +14,7 @@ export default defineNuxtConfig({
   ],
 
   app: {
+    // baseURL: '/v1/',
     pageTransition: { name: 'page', mode: 'out-in' },
     head: {
       htmlAttrs: { lang: 'en', 'data-theme': 'light', 'data-bs-theme': 'light' },
@@ -46,7 +47,8 @@ export default defineNuxtConfig({
   // Every value can be overridden with NUXT_PUBLIC_<NAME> (e.g. NUXT_PUBLIC_API_BASE, NUXT_PUBLIC_PUSHER_KEY).
   runtimeConfig: {
     public: {
-      apiBase: 'http://localhost:8883/api',
+      // apiBase: 'http://localhost:8883/api',
+      apiBase: '/api',
       // Live results through Pusher (hosted; nothing to run on the server). Set the key and
       // cluster from the Pusher dashboard; the backend needs BROADCAST_CONNECTION=pusher.
       // Empty = results refresh every 15 s instead.
