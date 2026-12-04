@@ -27,6 +27,8 @@ export interface LiveConnection {
     acquire(): LiveClient | null;
     /** Call once per acquire(); the socket closes when nobody is using it. */
     release(): void;
+    /** True while the socket is actually connected (false when refused, e.g. over the plan's connection limit). */
+    connected(): boolean;
 }
 
 export default defineNuxtPlugin(() => {
@@ -68,6 +70,10 @@ export default defineNuxtPlugin(() => {
             }
             users++;
             return echo;
+        },
+        connected() {
+            const conn = (echo as unknown as { connector?: { pusher?: { connection?: { state?: string } } } } | null);
+            return conn?.connector?.pusher?.connection?.state === 'connected';
         },
         release() {
             users = Math.max(0, users - 1);

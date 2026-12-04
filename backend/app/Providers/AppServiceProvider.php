@@ -48,8 +48,13 @@ class AppServiceProvider extends ServiceProvider
             return $limits;
         });
 
-        // Public pages: ballot, candidate photos (one request each), live results.
-        // High enough for a full hall on one network loading every photo at once.
-        RateLimiter::for('public', fn (Request $request) => Limit::perMinute(1000)->by($request->ip()));
+        // Public pages: ballot, live results, nominations. A whole hall can share one IP address
+        // (church Wi-Fi, or a mobile network): 300+ people opening the ballot and watching results
+        // at once must fit, so this only stops floods.
+        RateLimiter::for('public', fn (Request $request) => Limit::perMinute(5000)->by($request->ip()));
+
+        // Candidate photos: one request per photo per voter (a 300-person hall with 10 candidates
+        // is 3,000 in the first minute). Harmless to serve and cached by browsers, so the ceiling is high.
+        RateLimiter::for('photos', fn (Request $request) => Limit::perMinute(20000)->by($request->ip()));
     }
 }

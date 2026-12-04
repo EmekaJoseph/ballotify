@@ -56,6 +56,31 @@ it('records a valid vote and marks the code as used', function () {
         ->and($e['voter']->fresh()->used_at)->not->toBeNull();
 });
 
+it('sends the live-results signal after a vote', function () {
+    \Illuminate\Support\Facades\Event::fake([\App\Events\VoteCast::class]);
+    $e = makeElection();
+    $this->postJson("/api/public/events/{$e['event']->link_token}/vote", ballot($e, [$e['a']]))->assertOk();
+    \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\VoteCast::class, fn ($cast) => $cast->eventId === $e['event']->id);
+});
+
+it('still records the vote when the live-results broadcaster is down', function () {
+    $sent = 0;
+    \Illuminate\Support\Facades\Event::listen(\App\Events\VoteCast::class, function () use (&$sent) {
+        $sent++;
+        throw new RuntimeException('Broadcaster unreachable');
+    });
+    $e = makeElection();
+    $this->postJson("/api/public/events/{$e['event']->link_token}/vote", ballot($e, [$e['b']]))->assertOk();
+    expect($sent)->toBe(1)->and($e['b']->fresh()->votes)->toBe(1);
+});
+
+it('lets a whole hall on one connection open the ballot', function () {
+    $e = makeElection();
+    foreach (range(1, 300) as $i) {
+        $this->getJson("/api/public/events/{$e['event']->link_token}")->assertOk();
+    }
+});
+
 it('keeps the ballot secret: nothing links a vote to the voter', function () {
     $e = makeElection();
     $this->postJson("/api/public/events/{$e['event']->link_token}/vote", ballot($e, [$e['b']]))->assertOk();

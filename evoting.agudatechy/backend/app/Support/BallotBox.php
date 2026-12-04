@@ -11,6 +11,8 @@ use App\Models\Event;
 use App\Models\Voter;
 use Illuminate\Support\Facades\DB;
 
+use function Illuminate\Support\defer;
+
 /** Casting a secret ballot with a one-time code. */
 class BallotBox
 {
@@ -93,19 +95,25 @@ class BallotBox
 
             // Receipt: proves this ballot was counted, without saying who cast it or how.
             return BallotReceipt::issue($event->id);
-        });
+        }, 3); // Up to 3 tries: when many people vote at the same instant the database may refuse one
+               // transaction (a deadlock); it is retried instead of showing the voter an error.
 
         if ($receipt === null) {
             throw new BallotRejected(__('Invalid or used code'), 422, unknownCode: true);
         }
 
         // Live results ping (carries no ballot content): always to the organisers' private
-        // channel, and to the public one only while results are public.
-        try {
-            event(new VoteCast($event->id, $event->resultsArePublic()));
-        } catch (\Throwable $e) {
-            report($e); // a broadcasting outage must never make a recorded vote look failed
-        }
+        // channel, and to the public one only while results are public. Sent after the
+        // response, so the voter never waits on Pusher.
+        $eventId = $event->id;
+        $public = $event->resultsArePublic();
+        defer(function () use ($eventId, $public) {
+            try {
+                event(new VoteCast($eventId, $public));
+            } catch (\Throwable $e) {
+                report($e); // a broadcasting outage must never make a recorded vote look failed
+            }
+        });
 
         return $receipt;
     }

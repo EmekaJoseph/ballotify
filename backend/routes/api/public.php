@@ -22,7 +22,7 @@ Route::get('events/{token}/results', [EventController::class, 'results'])->middl
 
 // Voting with a code ('voting' limiter: per-IP flood ceiling + per-code limit; wrong codes: App\Support\CodeGuard).
 Route::post('events/{token}/code/validate', [VoterController::class, 'validateCode'])->middleware('throttle:voting');
-Route::get('events/{token}/candidates/{candidate}/photo', [EventController::class, 'candidatePhoto'])->whereNumber('candidate')->middleware('throttle:public');
+Route::get('events/{token}/candidates/{candidate}/photo', [EventController::class, 'candidatePhoto'])->whereNumber('candidate')->middleware('throttle:photos');
 Route::post('events/{token}/vote', [VoteController::class, 'store'])->middleware('throttle:voting');
 Route::post('events/{token}/receipt', [EventController::class, 'checkReceipt'])->middleware('throttle:voting');
 

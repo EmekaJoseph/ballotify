@@ -159,6 +159,7 @@ const updatedLabel = computed(() => {
 async function fetchResults(manual = false) {
     if (refreshing.value) return;
     refreshing.value = true;
+    lastFetch = Date.now();
     try {
         results.value = (await publicApi.getResults(token)).data;
         setEventLanguage(results.value.event.language);
@@ -190,14 +191,21 @@ let tickTimer: ReturnType<typeof setInterval> | undefined;
 let debounce: ReturnType<typeof setTimeout> | undefined;
 let channelName = '';
 let hiddenTimer: ReturnType<typeof setInterval> | undefined;
+let lastFetch = 0;
+/** At most one refresh per viewer every few seconds, however fast votes arrive. */
+const MIN_GAP_MS = 5000;
 
 watch(() => closesIn.msLeft.value, (ms, prev) => {
     if (prev && prev > 0 && ms === 0) setTimeout(() => fetchResults(), 1500);
 });
 
 function scheduleRefresh() {
-    clearTimeout(debounce);
-    debounce = setTimeout(() => fetchResults(), 600); // batch bursts of votes
+    // A refresh is already queued: it will include this vote too.
+    if (debounce) return;
+    // Wait out the minimum gap, plus a random spread so a room full of phones
+    // doesn't hit the server in the same instant.
+    const wait = Math.max(0, MIN_GAP_MS - (Date.now() - lastFetch)) + 600 + Math.random() * 2400;
+    debounce = setTimeout(() => { debounce = undefined; fetchResults(); }, wait);
 }
 
 function startLive() {
@@ -210,11 +218,14 @@ function startLive() {
             live.value = true;
         }
     }
-    // Polling also runs as a safety net (slower when sockets are connected).
+    // Polling also runs as a safety net: every 15 s when the socket isn't connected (live updates
+    // off, or refused because the plan's viewer limit is full), once a minute when it is.
     clearInterval(pollTimer);
     pollTimer = setInterval(() => {
-        if (document.visibilityState === 'visible') fetchResults();
-    }, live.value ? POLL_MS * 4 : POLL_MS);
+        if (document.visibilityState !== 'visible') return;
+        const socketUp = live.value && $live.connected();
+        if (!socketUp || Date.now() - lastFetch >= POLL_MS * 4) fetchResults();
+    }, POLL_MS);
 }
 
 function onVisible() {

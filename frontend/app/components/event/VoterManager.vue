@@ -179,6 +179,7 @@
                                     <span v-else-if="v.invited_at && v.invited_via === 'whatsapp'" class="pill pill-wa" :title="'Shared on WhatsApp ' + formatDate(v.invited_at, true)"><i class="bi bi-whatsapp"></i> Shared</span>
                                     <span v-else-if="v.invited_at" class="pill pill-violet" :title="'Sent ' + formatDate(v.invited_at, true)"><i class="bi bi-send-check"></i> Invited</span>
                                     <span v-else class="pill pill-completed">Not invited</span>
+                                    <div v-if="v.used_at" class="voted-at" :title="'Voted ' + formatDate(v.used_at, true)">{{ formatDate(v.used_at, true) }}</div>
                                 </td>
                                 <td class="text-end text-nowrap">
                                     <button v-if="!v.used_at && event.status !== 'completed'" class="btn btn-soft btn-sm"
@@ -613,13 +614,14 @@ function onLimit() {
 function exportCsv(list: (Voter | GeneratedCode)[]) {
     const weighted = !!props.event.weighted_votes;
     const proxies = !!props.event.proxies_enabled;
-    const rows: (string | null | undefined)[][] = [['Name', 'Email', 'Phone', 'Code', 'Voting link', 'Status', 'Invited',
+    const rows: (string | null | undefined)[][] = [['Name', 'Email', 'Phone', 'Code', 'Voting link', 'Status', 'Voted at', 'Invited',
         ...(weighted ? ['Weight'] : []), ...(proxies ? ['Proxy (votes for them)'] : [])]];
     for (const v of list) {
         const voter = 'id' in v ? v : null;
         rows.push([
             v.name ?? '', v.email ?? '', v.phone ?? '', v.code, voteUrl.value,
             voter?.used_at ? (voter.proxy_voter_id ? 'Voted by proxy' : 'Voted') : 'Not voted',
+            voter?.used_at ? formatDate(voter.used_at, true) : '',
             voter?.invited_at ? formatDate(voter.invited_at, true) : '',
             ...(weighted ? [String(voter?.weight ?? 1)] : []),
             ...(proxies ? [voter ? proxyLabel(voter).replace(/^Proxy: /, '') : ''] : []),
@@ -634,6 +636,8 @@ function printSlips(list: (Voter | GeneratedCode)[]) {
 </script>
 
 <style scoped>
+/* When the voter voted, under the Voted badge. */
+.voted-at { margin-top: .3rem; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .dup-chip { display: inline-flex; align-items: center; gap: .25rem; margin-left: .35rem; vertical-align: middle; font-size: .68rem; font-weight: 700; padding: .05rem .45rem; border-radius: 6px; background: var(--surface-2); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); cursor: help; white-space: nowrap; }
 .dup-chip.same, .dup-chip.email { background: var(--warning-50); color: var(--warning-text); box-shadow: none; }
 .rule-chip { display: inline-flex; align-items: center; gap: .25rem; max-width: 220px; font-size: .7rem; font-weight: 700; padding: .05rem .45rem; border-radius: 6px; background: var(--pro-bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--pro-ring); }
