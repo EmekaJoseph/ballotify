@@ -26,6 +26,23 @@ it('requires accepting the terms to sign up, and sends a verification email', fu
     Notification::assertSentTo($user, VerifyEmailAddress::class);
 });
 
+it('emails each active platform admin when a new account is waiting for approval', function () {
+    \Illuminate\Support\Facades\Mail::fake();
+    $admin = User::factory()->create(['is_admin' => true, 'email' => 'boss@example.com']);
+    User::factory()->create(['is_admin' => true, 'email' => 'gone@example.com', 'suspended_at' => now()]);
+    User::factory()->create(['email' => 'organiser@example.com']); // not an admin
+
+    $this->postJson('/api/auth/register', ['name' => 'New Person', 'email' => 'new@example.com', 'password' => 'secret123', 'terms' => true])
+        ->assertCreated();
+
+    \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\NewAccountAwaitingApproval::class, 1);
+    \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\NewAccountAwaitingApproval::class,
+        fn ($mail) => $mail->hasTo('boss@example.com') && $mail->newUser->email === 'new@example.com');
+    expect((new \App\Mail\NewAccountAwaitingApproval(User::where('email', 'new@example.com')->first()))->render())
+        ->toContain('New Person')->toContain('new@example.com')->toContain('/dashboard/admin');
+    expect($admin->fresh()->is_admin)->toBeTrue();
+});
+
 it('signs people up even when the mail server is broken, and explains a repeat sign-up', function () {
     // The mail server fails: the sign-up must still succeed (the email goes after the response).
     \Illuminate\Support\Facades\Event::listen(\Illuminate\Notifications\Events\NotificationSending::class, function () {

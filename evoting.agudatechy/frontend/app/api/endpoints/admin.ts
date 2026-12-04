@@ -75,6 +75,7 @@ export const adminApi = {
     // Team (co-organisers)
     getTeam: (eventId: Id) => api.get<TeamInfo>(`/events/${eventId}/members`),
     addMember: (eventId: Id, data: { email: string; role: MemberRole }) => api.post<TeamMember>(`/events/${eventId}/members`, data),
+    resendInvite: (eventId: Id, memberId: Id) => api.post<{ email: string }>(`/events/${eventId}/members/${memberId}/resend`),
     updateMember: (eventId: Id, memberId: Id, role: MemberRole) => api.patch(`/events/${eventId}/members/${memberId}`, { role }),
     removeMember: (eventId: Id, memberId: Id) => api.delete(`/events/${eventId}/members/${memberId}`),
 

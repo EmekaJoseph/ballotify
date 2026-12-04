@@ -225,5 +225,5 @@ defineExpose({ closeReview: () => { reviewOpen.value = false; } });
 .option.selected .sel-mark { background: var(--brand-600); border-color: var(--brand-600); color: #fff; }
 .ballot-progress { position: sticky; top: 72px; z-index: 5; }
 .ballot-cat { scroll-margin-top: 140px; }
-.submit-bar { position: sticky; bottom: 0; padding: 1rem 0 calc(1rem + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg) 70%, transparent); }
+.submit-bar { position: sticky; bottom: var(--offline-h, 0px); padding: 1rem 0 calc(1rem + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg) 70%, transparent); }
 </style>

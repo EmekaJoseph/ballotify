@@ -29,6 +29,10 @@
                                 <span v-else>Joined</span>
                             </div>
                         </div>
+                        <button v-if="isOwner && !m.joined" class="btn btn-ghost btn-sm" :disabled="resending === m.id"
+                            :title="`Send the invitation email to ${m.email} again`" @click="resend(m)">
+                            <span v-if="resending === m.id" class="spinner-border spinner-border-sm"></span><i v-else class="bi bi-envelope-arrow-up"></i> Resend
+                        </button>
                         <AppSelect v-if="isOwner" :model-value="m.role" :options="roleOptions" size="sm" :block="false" :menu-min-width="260"
                             class="role-select" :aria-label="`Role for ${m.email}`" @change="changeRole(m, $event as MemberRole)" />
                         <span v-else class="pill pill-completed">{{ ROLE_INFO[m.role].label }}</span>
@@ -91,6 +95,7 @@ const busy = ref(false);
 const email = ref('');
 const role = ref<MemberRole>('editor');
 const error = ref('');
+const resending = ref<number | null>(null);
 
 const isOwner = computed(() => props.event.my_role === 'owner');
 const myEmail = computed(() => auth.user?.email?.toLowerCase());
@@ -114,6 +119,18 @@ async function invite() {
         error.value = apiFieldErrors(e).email ?? apiErrorMessage(e);
     } finally {
         busy.value = false;
+    }
+}
+
+async function resend(m: TeamMember) {
+    resending.value = m.id;
+    try {
+        await adminApi.resendInvite(props.event.id, m.id);
+        toast.success(`Invitation sent again to ${m.email}`);
+    } catch (e) {
+        toast.error(apiErrorMessage(e));
+    } finally {
+        resending.value = null;
     }
 }
 

@@ -5,6 +5,8 @@ const en = {
     'common.optional': '(optional)',
     'common.poweredBy': 'Powered by',
     'err.network': 'Cannot reach the server. Check your connection and try again.',
+    'net.offline': 'You\'re offline. Nothing you\'ve entered is lost. Reconnect to continue.',
+    'net.back': 'Back online',
     'err.tooMany': 'Too many attempts. Please wait a minute and try again.',
     'err.generic': 'Something went wrong. Please try again.',
 

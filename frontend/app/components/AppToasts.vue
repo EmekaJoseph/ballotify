@@ -25,7 +25,7 @@ const icon = { success: 'bi-check-circle-fill', error: 'bi-exclamation-octagon-f
 .toast-msg { min-width: 0; overflow-wrap: anywhere; }
 .toast-action, .toast-close { flex-shrink: 0; }
 .toast-stack {
-    position: fixed; z-index: 2000; right: 16px; bottom: 16px; left: 16px;
+    position: fixed; z-index: 2000; right: 16px; bottom: calc(16px + var(--offline-h, 0px)); left: 16px;
     display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none;
 }
 .toast-b {

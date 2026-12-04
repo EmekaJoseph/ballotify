@@ -4,6 +4,7 @@
     <NuxtPage />
   </NuxtLayout>
   <AppToasts />
+  <OfflineBar />
   <ConfirmDialog />
   <AppAlert />
 </template>

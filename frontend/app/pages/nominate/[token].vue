@@ -202,7 +202,7 @@ function grouped(list: NominationResult['accepted']) {
 .name-fields { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: 1.2fr 1fr; gap: .5rem; }
 @media (max-width: 575.98px) { .name-fields { grid-template-columns: 1fr; } }
 .reason { font-size: .92rem; }
-.send-bar { position: sticky; bottom: .75rem; z-index: 5; box-shadow: 0 12px 32px -16px rgba(15, 23, 42, .35); }
+.send-bar { position: sticky; bottom: calc(.75rem + var(--offline-h, 0px)); z-index: 5; box-shadow: 0 12px 32px -16px rgba(15, 23, 42, .35); }
 .sent { padding: .8rem 1rem; border-radius: 12px; background: var(--surface-2); }
 .sent.refused { background: var(--danger-50, var(--surface-2)); }
 .sent-row { display: flex; gap: .5rem; align-items: baseline; font-size: .92rem; padding: .15rem 0; overflow-wrap: anywhere; }

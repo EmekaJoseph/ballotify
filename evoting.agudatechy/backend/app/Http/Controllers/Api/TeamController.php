@@ -79,13 +79,38 @@ class TeamController extends Controller
                 return;
             }
             try {
-                Mail::to($member->email)->send(new TeamInvitation($event, $inviter, $member, (bool) $existing));
+                self::sendInvitation($event, $inviter, $member, (bool) $existing);
             } catch (\Throwable $e) {
                 report($e);
             }
         })->afterResponse();
 
         return response()->json(['id' => $member->id, 'email' => $member->email, 'role' => $member->role, 'joined' => $member->user_id !== null], 201);
+    }
+
+    /** The owner sends the invitation email again (e.g. it went to spam or never arrived). */
+    public function resend(Request $request, Event $event, EventMember $member)
+    {
+        Gate::authorize('own', $event);
+        if ($member->user_id !== null) {
+            throw ValidationException::withMessages(['member' => ['They have already joined, so there is nothing to resend.']]);
+        }
+
+        try {
+            self::sendInvitation($event, $request->user(), $member, User::where('email', $member->email)->exists());
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json(['message' => 'The email could not be sent. Check the mail settings and try again.'], 502);
+        }
+        Audit::log($event, 'team.resent', "Invitation sent again to {$member->email}");
+
+        return response()->json(['email' => $member->email]);
+    }
+
+    private static function sendInvitation(Event $event, User $inviter, EventMember $member, bool $hasAccount): void
+    {
+        Mail::to($member->email)->send(new TeamInvitation($event, $inviter, $member, $hasAccount));
     }
 
     public function update(Request $request, Event $event, EventMember $member)

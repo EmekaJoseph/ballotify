@@ -36,6 +36,7 @@ Route::post('events/{event}/certificates', [CertificateController::class, 'issue
 // Co-organisers
 Route::get('events/{event}/members', [TeamController::class, 'index']);
 Route::post('events/{event}/members', [TeamController::class, 'store'])->middleware('throttle:30,1');
+Route::post('events/{event}/members/{member}/resend', [TeamController::class, 'resend'])->middleware('throttle:10,1');
 Route::patch('events/{event}/members/{member}', [TeamController::class, 'update']);
 Route::delete('events/{event}/members/{member}', [TeamController::class, 'destroy']);
 

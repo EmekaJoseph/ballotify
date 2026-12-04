@@ -163,6 +163,42 @@ it('links an invitation once the invitee confirms the same email', function () {
     $this->actingAs($newcomer)->patchJson("/api/events/{$event->id}", ['name' => 'Renamed by editor'])->assertOk();
 });
 
+it('lets the owner resend a team invitation to someone who has not joined', function () {
+    Mail::fake();
+    $event = gfPro(gfEvent());
+    $owner = $event->user;
+    $this->actingAs($owner)->postJson("/api/events/{$event->id}/members", ['email' => 'late@example.com', 'role' => 'editor'])->assertCreated();
+    $member = EventMember::where('email', 'late@example.com')->firstOrFail();
+    Mail::assertSent(TeamInvitation::class, 1);
+
+    $this->actingAs($owner)->postJson("/api/events/{$event->id}/members/{$member->id}/resend")
+        ->assertOk()->assertJsonPath('email', 'late@example.com');
+    Mail::assertSent(TeamInvitation::class, 2);
+
+    // Only the owner can resend.
+    $editor = User::factory()->create(['email' => 'editor@example.com']);
+    EventMember::create(['event_id' => $event->id, 'user_id' => $editor->id, 'email' => $editor->email, 'role' => 'editor', 'invited_by' => $owner->id]);
+    $this->actingAs($editor)->postJson("/api/events/{$event->id}/members/{$member->id}/resend")->assertForbidden();
+
+    // Nothing to resend once they have joined.
+    $member->update(['user_id' => $editor->id]);
+    $this->actingAs($owner)->postJson("/api/events/{$event->id}/members/{$member->id}/resend")->assertUnprocessable();
+
+    // A member of another event can't be reached through this event.
+    $other = gfPro(gfEvent());
+    $this->actingAs($other->user)->postJson("/api/events/{$other->id}/members/{$member->id}/resend")->assertNotFound();
+    Mail::assertSent(TeamInvitation::class, 2);
+});
+
+it('tells the owner when a resent invitation could not be sent', function () {
+    $event = gfPro(gfEvent());
+    $member = EventMember::create(['event_id' => $event->id, 'email' => 'x@example.com', 'role' => 'viewer', 'invited_by' => $event->user->id]);
+    Mail::shouldReceive('to')->andThrow(new RuntimeException('SMTP down'));
+
+    $this->actingAs($event->user)->postJson("/api/events/{$event->id}/members/{$member->id}/resend")
+        ->assertStatus(502)->assertJsonPath('message', 'The email could not be sent. Check the mail settings and try again.');
+});
+
 // ------------------------------------------------------------------ paid public voting
 
 // ------------------------------------------------------------------ reminders, WhatsApp, branding

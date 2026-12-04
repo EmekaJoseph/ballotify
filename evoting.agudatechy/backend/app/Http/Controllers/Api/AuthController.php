@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\NewAccountAwaitingApproval;
 use App\Models\EventMember;
 use App\Models\User;
 use App\Support\AccountLogger;
@@ -11,6 +12,7 @@ use App\Support\TwoFactor;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -43,6 +45,9 @@ class AuthController extends Controller
         // Sent after the response: a slow or broken mail server must never make a sign-up that
         // succeeded look failed (the person would retry and get "email already taken").
         defer(fn () => $this->safely(fn () => $user->sendEmailVerificationNotification()));
+        if ($user->awaiting_approval) {
+            defer(fn () => $this->notifyAdminsOfNewAccount($user));
+        }
         AccountLogger::record('account.created', 'Signed up', $user, $user);
 
         return response()->json(['token' => $this->issueToken($user), 'user' => $user], 201);
@@ -303,6 +308,13 @@ class AuthController extends Controller
     }
 
     /** Run a mail-sending step without letting a mail outage break the request. */
+    /** Each platform admin gets an email that a new account is waiting for their approval. */
+    private function notifyAdminsOfNewAccount(User $user): void
+    {
+        User::where('is_admin', true)->whereNull('suspended_at')->where('id', '!=', $user->id)
+            ->each(fn (User $admin) => $this->safely(fn () => Mail::to($admin->email)->send(new NewAccountAwaitingApproval($user))));
+    }
+
     private function safely(callable $fn): bool
     {
         try {
