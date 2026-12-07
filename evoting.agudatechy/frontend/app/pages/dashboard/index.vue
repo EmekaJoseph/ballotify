@@ -4,6 +4,11 @@
             <NewEventButton v-if="!auth.user?.awaiting_approval" />
         </PageHeader>
 
+        <!-- Days left on the account (on larger screens the sidebar shows this). -->
+        <p v-if="daysLeft !== null" class="d-lg-none small mb-3" :class="daysLeft <= 3 ? 'text-warning-emphasis fw-semibold' : 'text-muted'">
+            <i class="bi bi-calendar-check"></i> Account valid: {{ daysLeft }} day{{ daysLeft === 1 ? '' : 's' }} left (until {{ formatDate(auth.user?.access_expires_at) }})
+        </p>
+
         <!-- New account: waiting for the admin (events shared with them still show below). -->
         <AwaitingApproval v-if="auth.user?.awaiting_approval" class="mb-4" />
 
@@ -49,6 +54,13 @@ definePageMeta({ layout: 'dashboard', middleware: ['auth'] });
 useHead({ title: 'Dashboard · E-voting' });
 
 const auth = useAuthStore();
+/** Whole days left on the account (null = no limit, e.g. the platform admin). */
+const daysLeft = computed<number | null>(() => {
+    const end = auth.user?.access_expires_at;
+    if (!end || auth.user?.is_admin) return null;
+    const ms = new Date(end).getTime() - Date.now();
+    return Number.isNaN(ms) ? null : Math.max(0, Math.ceil(ms / 86_400_000));
+});
 const loading = ref(true);
 const loadError = ref('');
 const events = ref<BallotEvent[]>([]);

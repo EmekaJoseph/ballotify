@@ -37,7 +37,7 @@ it('logs admin actions on accounts, and only admins can read the log', function 
     $this->actingAs($admin)->postJson("/api/admin/users/{$user->id}/suspend")->assertOk();
     $this->actingAs($admin)->postJson("/api/admin/users/{$user->id}/unsuspend")->assertOk();
     $this->actingAs($admin)->postJson("/api/admin/users/{$user->id}/approval", ['approved' => false])->assertOk();
-    $this->actingAs($admin)->postJson("/api/admin/users/{$user->id}/approval", ['approved' => true])->assertOk();
+    $this->actingAs($admin)->postJson("/api/admin/users/{$user->id}/approval", ['approved' => true, 'days' => 30])->assertOk();
     expect(AccountLog::where('action', 'admin.unapproved')->exists())->toBeTrue()
         ->and(AccountLog::where('action', 'admin.approved')->exists())->toBeTrue();
 

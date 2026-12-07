@@ -9,7 +9,7 @@
                 </button>
             </div>
 
-            <div class="px-3 mb-3">
+            <div v-if="!locked" class="px-3 mb-3">
                 <NewEventButton class="w-100" />
             </div>
 
@@ -28,6 +28,14 @@
             </nav>
 
             <div class="mt-auto p-3">
+                <!-- Validity period the admin gave this account. -->
+                <div v-if="daysLeft !== null" class="validity" :class="{ low: daysLeft <= 3 }">
+                    <i class="bi" :class="locked ? 'bi-lock' : 'bi-calendar-check'"></i>
+                    <div class="min-w-0">
+                        <div class="fw-bold">{{ locked ? 'Account expired' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left` }}</div>
+                        <div class="small">{{ locked ? 'Ended' : 'Valid until' }} {{ formatDate(auth.user?.access_expires_at) }}</div>
+                    </div>
+                </div>
                 <div class="user-card">
                     <span class="avatar sm" :style="{ background: colorFor(auth.user?.email) }">{{ initials(auth.user?.name) }}</span>
                     <div class="min-w-0 flex-grow-1">
@@ -61,7 +69,19 @@
                         <span v-if="resending" class="spinner-border spinner-border-sm"></span> Resend email
                     </button>
                 </div>
-                <slot />
+                <div v-if="!locked && daysLeft !== null && daysLeft <= 3" class="verify-banner">
+                    <i class="bi bi-hourglass-split"></i>
+                    <span class="flex-grow-1">
+                        Your account expires in <b>{{ daysLeft }} day{{ daysLeft === 1 ? '' : 's' }}</b> ({{ formatDate(auth.user?.access_expires_at, true) }}).
+                        After that your dashboard locks until it is renewed. Your events are not affected.
+                    </span>
+                    <a v-if="support.whatsapp" :href="support.whatsappHref('Renew my account')" target="_blank" rel="noopener" class="btn btn-soft btn-sm flex-shrink-0">
+                        <i class="bi bi-whatsapp"></i> Renew
+                    </a>
+                </div>
+                <!-- Validity period ran out: no page loads until the admin renews the account. -->
+                <AccountExpired v-if="locked" />
+                <slot v-else />
             </main>
             <SupportButton :context="`Dashboard ${route.path}`" />
         </div>
@@ -74,7 +94,28 @@ import { adminApi } from '~/api/endpoints/admin';
 
 const auth = useAuthStore();
 const route = useRoute();
+const support = useSupport();
 const sidebarOpen = ref(false);
+
+/** The validity period has run out: the dashboard is locked. */
+const locked = computed(() => !!auth.user?.access_expired);
+/** Whole days left, from the end date (so it stays right on a page left open); null = no limit. */
+const now = ref(Date.now());
+const daysLeft = computed<number | null>(() => {
+    const end = auth.user?.access_expires_at;
+    if (!end || auth.user?.is_admin) return null;
+    const ms = new Date(end).getTime() - now.value;
+    return Number.isNaN(ms) ? null : Math.max(0, Math.ceil(ms / 86_400_000));
+});
+let clock: ReturnType<typeof setInterval> | undefined;
+onMounted(() => {
+    clock = setInterval(() => {
+        now.value = Date.now();
+        // The period has just ended while the page is open: reload the profile to lock the dashboard.
+        if (daysLeft.value === 0 && !locked.value) auth.fetchUser();
+    }, 60_000);
+});
+onBeforeUnmount(() => clearInterval(clock));
 
 const nav = [
     { to: '/dashboard', label: 'Overview', icon: 'bi-grid-1x2', exact: true },
@@ -155,5 +196,12 @@ async function logout() {
     border-radius: var(--radius); background: var(--warning-50); color: var(--warning-text); font-size: .9rem;
 }
 .verify-banner > .bi { font-size: 1.2rem; }
+.validity {
+    display: flex; align-items: center; gap: .6rem; padding: .55rem .75rem; margin-bottom: .6rem;
+    border-radius: 12px; background: var(--brand-50); color: var(--brand-700); font-size: .85rem; line-height: 1.25;
+}
+.validity > .bi { font-size: 1.1rem; }
+.validity .small { opacity: .85; font-size: .75rem; }
+.validity.low { background: var(--warning-50); color: var(--warning-text, var(--warning)); }
 .user-card { display: flex; align-items: center; gap: .65rem; padding: .65rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
 </style>

@@ -36,6 +36,8 @@ class PlatformAdminController extends Controller
             'votes_counted' => (int) Candidate::sum('votes'),
             // New accounts waiting for the admin before they can create events.
             'awaiting_approval' => User::whereNull('approved_at')->where('is_admin', false)->count(),
+            // Validity period run out: dashboard locked until renewed.
+            'expired_users' => User::where('is_admin', false)->where('access_expires_at', '<=', now())->count(),
         ]);
     }
 
@@ -146,7 +148,7 @@ class PlatformAdminController extends Controller
     {
         $data = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
-            'filter' => ['nullable', Rule::in(['all', 'awaiting', 'approved', 'suspended', 'unverified', 'admins'])],
+            'filter' => ['nullable', Rule::in(['all', 'awaiting', 'approved', 'expiring', 'expired', 'suspended', 'unverified', 'admins'])],
         ]);
 
         $users = User::query()
@@ -159,6 +161,10 @@ class PlatformAdminController extends Controller
             ->when(($data['filter'] ?? null) === 'admins', fn ($q) => $q->where('is_admin', true))
             ->when(($data['filter'] ?? null) === 'awaiting', fn ($q) => $q->whereNull('approved_at')->where('is_admin', false))
             ->when(($data['filter'] ?? null) === 'approved', fn ($q) => $q->whereNotNull('approved_at'))
+            ->when(($data['filter'] ?? null) === 'expiring', fn ($q) => $q->where('is_admin', false)
+                ->where('access_expires_at', '>', now())->where('access_expires_at', '<=', now()->addDays(3))->orderBy('access_expires_at'))
+            ->when(($data['filter'] ?? null) === 'expired', fn ($q) => $q->where('is_admin', false)
+                ->where('access_expires_at', '<=', now())->orderByDesc('access_expires_at'))
             ->withCount('events')
             ->latest()
             ->paginate(25);
@@ -192,18 +198,68 @@ class PlatformAdminController extends Controller
         return response()->json($user->loadCount('events'));
     }
 
-    /** Approve a new account (it can then create events), or withdraw the approval. */
+    /** Longest validity the admin can give in one go (10 years). */
+    private const MAX_DAYS = 3650;
+
+    /**
+     * Approve a new account for a number of days (it can then create events), or withdraw
+     * the approval. The days are required when approving: every organiser account has a validity period.
+     */
     public function setApproval(Request $request, User $user)
     {
-        $data = $request->validate(['approved' => ['required', 'boolean']]);
+        $data = $request->validate([
+            'approved' => ['required', 'boolean'],
+            'days' => [Rule::requiredIf(fn () => $request->boolean('approved') && ! $user->is_admin), 'nullable', 'integer', 'min:1', 'max:' . self::MAX_DAYS],
+        ]);
         $was = $user->approved_at !== null;
-        $user->forceFill(['approved_at' => $data['approved'] ? ($user->approved_at ?? now()) : null])->save();
-        if ($was !== (bool) $data['approved']) {
-            AccountLogger::record($data['approved'] ? 'admin.approved' : 'admin.unapproved',
-                $data['approved'] ? 'Account approved: can create events' : 'Approval withdrawn: can’t create new events', $user);
+
+        if ($data['approved']) {
+            $user->forceFill(['approved_at' => $user->approved_at ?? now()])->save();
+            if (! $user->is_admin && ! empty($data['days'])) {
+                $user->extendAccess((int) $data['days']);
+                AccountLogger::record('admin.approved', ($was ? 'Validity extended' : 'Account approved') . ": {$this->daysText($data['days'])}, until {$this->until($user)}",
+                    $user, null, ['days' => (int) $data['days']]);
+            } elseif (! $was) {
+                AccountLogger::record('admin.approved', 'Account approved: can create events', $user);
+            }
+        } else {
+            // A later approval starts a fresh period.
+            $user->forceFill(['approved_at' => null, 'access_expires_at' => null, 'expiry_warned_at' => null, 'expiry_notified_at' => null])->save();
+            if ($was) AccountLogger::record('admin.unapproved', 'Approval withdrawn: can’t create new events', $user);
         }
 
-        return response()->json($user->loadCount('events'));
+        return response()->json($user->fresh()->loadCount('events'));
+    }
+
+    /** Give an approved account more days: added to the days left, or from today if it has run out. */
+    public function extendAccess(Request $request, User $user)
+    {
+        $data = $request->validate(['days' => ['required', 'integer', 'min:1', 'max:' . self::MAX_DAYS]]);
+        if ($user->is_admin) {
+            throw ValidationException::withMessages(['days' => ['Admin accounts never expire.']]);
+        }
+        if ($user->approved_at === null) {
+            throw ValidationException::withMessages(['days' => ['Approve this account first.']]);
+        }
+
+        $wasExpired = $user->isAccessExpired();
+        $user->extendAccess((int) $data['days']);
+        AccountLogger::record('admin.validity', ($wasExpired ? 'Account renewed' : 'Validity extended') . ": {$this->daysText($data['days'])}, until {$this->until($user)}",
+            $user, null, ['days' => (int) $data['days']]);
+
+        return response()->json($user->fresh()->loadCount('events'));
+    }
+
+    private function daysText(int|string $days): string
+    {
+        $days = (int) $days;
+
+        return '+' . number_format($days) . ($days === 1 ? ' day' : ' days');
+    }
+
+    private function until(User $user): string
+    {
+        return $user->access_expires_at?->timezone(config('app.timezone'))->format('j M Y, g:i a') ?? '—';
     }
 
     public function events(Request $request)

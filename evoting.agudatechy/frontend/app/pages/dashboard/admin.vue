@@ -17,7 +17,7 @@
             </div>
             <div class="col-6 col-xl-3">
                 <StatCard label="Ballots cast" :value="ov ? formatNumber(ov.ballots_cast) : '–'" icon="bi-check2-square" tone="green"
-                    :hint="ov ? `${formatNumber(ov.suspended_users)} suspended account${ov.suspended_users === 1 ? '' : 's'}` : ''" />
+                    :hint="ov ? `${formatNumber(ov.suspended_users)} suspended · ${formatNumber(ov.expired_users ?? 0)} expired` : ''" />
             </div>
         </div>
 
@@ -60,15 +60,26 @@
                             <td class="text-nowrap">
                                 <span v-if="u.suspended_at" class="pill pill-danger"><span class="dot"></span>Suspended</span>
                                 <span v-else-if="u.awaiting_approval" class="pill pill-upcoming"><span class="dot"></span>Waiting for approval</span>
+                                <span v-else-if="u.access_expired" class="pill pill-danger"><span class="dot"></span>Expired</span>
                                 <span v-else class="pill pill-active"><span class="dot"></span>Approved</span>
+                                <div v-if="!u.is_admin && !u.awaiting_approval && u.access_expires_at" class="small mt-1"
+                                    :class="u.access_expired ? 'text-danger' : (u.access_days_left ?? 0) <= 3 ? 'text-warning-emphasis fw-semibold' : 'text-muted'">
+                                    <template v-if="u.access_expired">Ended {{ formatDate(u.access_expires_at) }}</template>
+                                    <template v-else>{{ u.access_days_left }} day{{ u.access_days_left === 1 ? '' : 's' }} left · until {{ formatDate(u.access_expires_at) }}</template>
+                                </div>
                                 <div v-if="!u.email_verified_at" class="small text-muted mt-1">Email not confirmed</div>
                             </td>
                             <td class="text-end text-nowrap">
                                 <template v-if="!u.is_admin">
-                                    <button v-if="u.awaiting_approval" class="btn btn-primary btn-sm me-1" :disabled="acting === u.id" @click="approve(u, true)">
+                                    <button v-if="u.awaiting_approval" class="btn btn-primary btn-sm me-1" :disabled="acting === u.id" @click="openValidity(u, 'approve')">
                                         <i class="bi bi-check2"></i> Approve
                                     </button>
-                                    <button v-else class="btn btn-ghost btn-sm me-1" :disabled="acting === u.id" @click="approve(u, false)">Withdraw approval</button>
+                                    <template v-else>
+                                        <button class="btn btn-sm me-1" :class="u.access_expired ? 'btn-primary' : 'btn-soft'" :disabled="acting === u.id" @click="openValidity(u, 'extend')">
+                                            <i class="bi bi-calendar-plus"></i> {{ u.access_expired ? 'Renew' : 'Add days' }}
+                                        </button>
+                                        <button class="btn btn-ghost btn-sm me-1" :disabled="acting === u.id" @click="approve(u, false)">Withdraw approval</button>
+                                    </template>
                                     <button v-if="u.suspended_at" class="btn btn-soft btn-sm" :disabled="acting === u.id" @click="unsuspend(u)">
                                         <i class="bi bi-arrow-counterclockwise"></i> Restore
                                     </button>
@@ -115,6 +126,40 @@
                 </div>
             </div>
         </div>
+
+        <!-- How long the account is valid: given on approval, and added on renewal. -->
+        <BaseModal :open="!!validityFor" :title="validityTitle" :subtitle="validityFor?.email" size="sm" @close="validityFor = null">
+            <form id="validity-form" @submit.prevent="saveValidity">
+                <label class="form-label">{{ validityMode === 'approve' ? 'Valid for' : 'Add' }}</label>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <button v-for="p in VALIDITY_PRESETS" :key="p.label" type="button" class="btn btn-sm"
+                        :class="validityDays === p.days ? 'btn-primary' : 'btn-ghost'" @click="amount = p.amount; unit = p.unit">{{ p.label }}</button>
+                </div>
+                <label for="validity-amount" class="form-label small text-muted">Or enter your own</label>
+                <div class="d-flex gap-2">
+                    <input id="validity-amount" v-model.number="amount" type="number" min="1" step="1" inputmode="numeric" class="form-control" style="max-width: 110px" />
+                    <AppSelect v-model="unit" :options="UNIT_OPTIONS" aria-label="Days, months or years" class="flex-grow-1" />
+                </div>
+                <div class="validity-sum mt-3" :class="{ bad: !validityOk }">
+                    <template v-if="validityOk">
+                        <div>
+                            <b>{{ formatNumber(validityDays) }} day{{ validityDays === 1 ? '' : 's' }}</b>
+                            <span v-if="unit !== 'day'" class="text-muted"> ({{ unit === 'month' ? '30' : '365' }} days a {{ unit }})</span>
+                        </div>
+                        <div v-if="carriedDays > 0" class="small text-muted">{{ carriedDays }} day{{ carriedDays === 1 ? '' : 's' }} left + {{ formatNumber(validityDays) }} = {{ formatNumber(carriedDays + validityDays) }} days</div>
+                        <div class="small">Valid until <b>{{ formatDate(newEnd, true) }}</b></div>
+                    </template>
+                    <template v-else>Enter a whole number, up to 10 years in all.</template>
+                </div>
+            </form>
+            <template #footer>
+                <button class="btn btn-ghost" @click="validityFor = null">Cancel</button>
+                <button type="submit" form="validity-form" class="btn btn-primary" :disabled="!validityOk || acting === validityFor?.id">
+                    <span v-if="acting === validityFor?.id" class="spinner-border spinner-border-sm"></span>
+                    {{ validityMode === 'approve' ? 'Approve' : validityFor?.access_expired ? 'Renew' : 'Add days' }}
+                </button>
+            </template>
+        </BaseModal>
     </div>
 </template>
 
@@ -138,6 +183,8 @@ const tabs: { key: Tab; label: string; icon: string }[] = [
 const USER_FILTERS = [
     { value: 'awaiting', label: 'Waiting for approval' },
     { value: 'approved', label: 'Approved' },
+    { value: 'expiring', label: 'Expiring within 3 days' },
+    { value: 'expired', label: 'Expired' },
     { value: 'suspended', label: 'Suspended' },
     { value: 'unverified', label: 'Email not confirmed' },
     { value: 'all', label: 'All accounts' },
@@ -194,7 +241,7 @@ async function approve(u: PlatformUser, approved: boolean) {
     if (!approved) {
         const ok = await confirm({
             title: `Withdraw approval for ${u.name}?`,
-            message: 'They keep their existing events but can’t create new ones until you approve them again.',
+            message: 'They keep their existing events but can’t create new ones until you approve them again. The days left on their account are cleared.',
             confirmText: 'Withdraw approval',
             danger: true,
         });
@@ -203,6 +250,77 @@ async function approve(u: PlatformUser, approved: boolean) {
     await act(u.id, async () => {
         replaceRow((await platformApi.setApproval(u.id, approved)).data);
         toast.success(approved ? `${u.name} is approved and can create events` : `Approval withdrawn for ${u.name}`);
+        loadOverview();
+    });
+}
+
+// ---- Validity period: chosen in days, months (30 days) or years (365 days); stored as days.
+type Unit = 'day' | 'month' | 'year';
+const UNIT_DAYS: Record<Unit, number> = { day: 1, month: 30, year: 365 };
+const UNIT_OPTIONS: { value: Unit; label: string }[] = [
+    { value: 'day', label: 'Days' },
+    { value: 'month', label: 'Months' },
+    { value: 'year', label: 'Years' },
+];
+const VALIDITY_PRESETS: { label: string; amount: number; unit: Unit; days: number }[] = [
+    { label: '7 days', amount: 7, unit: 'day', days: 7 },
+    { label: '14 days', amount: 14, unit: 'day', days: 14 },
+    { label: '21 days', amount: 21, unit: 'day', days: 21 },
+    { label: '1 year', amount: 1, unit: 'year', days: 365 },
+];
+const MAX_DAYS = 3650;
+
+const validityFor = ref<PlatformUser | null>(null);
+const validityMode = ref<'approve' | 'extend'>('approve');
+const amount = ref<number>(14);
+const unit = ref<Unit>('day');
+
+/** Days left on the account now (added to the new days); 0 when expired or new. */
+const carriedDays = computed(() => {
+    const u = validityFor.value;
+    if (!u || validityMode.value === 'approve' || u.access_expired) return 0;
+    return u.access_days_left ?? 0;
+});
+const validityDays = computed(() => {
+    const n = Number(amount.value);
+    return Number.isInteger(n) && n > 0 ? n * UNIT_DAYS[unit.value] : 0;
+});
+const validityOk = computed(() => validityDays.value >= 1 && validityDays.value <= MAX_DAYS);
+/** The new end date, worked out the same way as the server: on top of the time left, or from now. */
+const newEnd = computed(() => {
+    const u = validityFor.value;
+    const current = u?.access_expires_at ? new Date(u.access_expires_at).getTime() : 0;
+    const from = validityMode.value === 'extend' && current > Date.now() ? current : Date.now();
+    return new Date(from + validityDays.value * 86_400_000).toISOString();
+});
+const validityTitle = computed(() => {
+    const u = validityFor.value;
+    if (!u) return '';
+    if (validityMode.value === 'approve') return `Approve ${u.name}`;
+    return u.access_expired ? `Renew ${u.name}` : `Add days for ${u.name}`;
+});
+
+function openValidity(u: PlatformUser, mode: 'approve' | 'extend') {
+    validityMode.value = mode;
+    amount.value = 14;
+    unit.value = 'day';
+    validityFor.value = u;
+}
+
+async function saveValidity() {
+    const u = validityFor.value;
+    if (!u || !validityOk.value) return;
+    const days = validityDays.value;
+    const mode = validityMode.value;
+    await act(u.id, async () => {
+        const { data } = mode === 'approve'
+            ? await platformApi.setApproval(u.id, true, days)
+            : await platformApi.extendAccess(u.id, days);
+        replaceRow(data);
+        validityFor.value = null;
+        toast.success(mode === 'approve'
+            ? `${u.name} is approved for ${formatNumber(days)} day${days === 1 ? '' : 's'}`
+            : `${u.name} now has ${formatNumber(data.access_days_left ?? days)} days left`);
         loadOverview();
     });
 }
@@ -235,5 +353,7 @@ async function unsuspend(u: PlatformUser) {
 .list-tools { display: flex; gap: .6rem; flex-wrap: wrap; padding: .85rem 1rem; border-bottom: 1px solid var(--line); }
 .filter-select { min-width: 200px; }
 @media (max-width: 575.98px) { .filter-select { min-width: 0; flex: 1 1 100%; } }
+.validity-sum { padding: .7rem .85rem; border-radius: 12px; background: var(--surface-2); font-size: .9rem; display: grid; gap: .15rem; }
+.validity-sum.bad { background: var(--danger-50); color: var(--danger); }
 .count-dot { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 .35rem; border-radius: 999px; background: var(--warning); color: #fff; font-size: .72rem; font-weight: 800; margin-left: .3rem; }
 </style>

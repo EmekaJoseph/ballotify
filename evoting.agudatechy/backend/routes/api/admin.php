@@ -14,6 +14,7 @@ Route::post('users/{user}/suspend', [PlatformAdminController::class, 'suspend'])
 Route::post('users/{user}/unsuspend', [PlatformAdminController::class, 'unsuspend']);
 // New accounts can create events once approved.
 Route::post('users/{user}/approval', [PlatformAdminController::class, 'setApproval']);
+Route::post('users/{user}/validity', [PlatformAdminController::class, 'extendAccess']);
 Route::get('events', [PlatformAdminController::class, 'events']);
 Route::get('logs', [PlatformAdminController::class, 'logs']);
 Route::get('health', [PlatformAdminController::class, 'health']);

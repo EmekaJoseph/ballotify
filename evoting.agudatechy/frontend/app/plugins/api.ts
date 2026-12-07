@@ -1,4 +1,4 @@
-import api, { setUnauthorizedHandler } from '~/api';
+import api, { setAccountExpiredHandler, setUnauthorizedHandler } from '~/api';
 import { useAuthStore } from '~/stores/auth';
 
 /** Wires the axios instance to runtime config and handles expired sessions. */
@@ -27,5 +27,17 @@ export default defineNuxtPlugin(() => {
         } else if (needsLogin) {
             navigateTo({ path: '/login', query: { redirect: route.fullPath, expired: '1' } }, { replace: true });
         }
+    });
+
+    // Validity period ran out mid-session: reload the profile (the dashboard then shows the
+    // locked screen). Several requests can fail together, so only once at a time.
+    let refreshing = false;
+    setAccountExpiredHandler(() => {
+        if (refreshing) return;
+        refreshing = true;
+        auth.fetchUser().finally(() => { refreshing = false; });
+        // Signed-in pages outside the dashboard (report, ballot sheet): go to the locked dashboard.
+        const route = useRoute();
+        if (!route.path.startsWith('/dashboard')) navigateTo('/dashboard', { replace: true });
     });
 });

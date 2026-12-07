@@ -16,6 +16,12 @@ export interface User {
     approved_at?: string | null;
     /** A new account the admin hasn't approved yet: it can't create events. */
     awaiting_approval?: boolean;
+    /** End of the validity period the admin gave (null = no limit, e.g. admins). */
+    access_expires_at?: string | null;
+    /** The period has run out: the dashboard is locked until the admin renews it. */
+    access_expired?: boolean;
+    /** Whole days left (0 = expired, null = no limit). */
+    access_days_left?: number | null;
     /** First-run tour seen. */
     onboarded_at?: string | null;
     created_at?: string;
@@ -213,6 +219,8 @@ export interface PlatformOverview {
     votes_counted: number;
     /** New accounts waiting for the admin's approval. */
     awaiting_approval: number;
+    /** Accounts whose validity period has run out. */
+    expired_users: number;
 }
 
 export interface PlatformUser extends User {

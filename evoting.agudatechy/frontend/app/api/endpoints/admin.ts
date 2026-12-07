@@ -129,11 +129,14 @@ export const adminApi = {
 /** Platform-owner area (only for accounts with is_admin). */
 export const platformApi = {
     overview: () => api.get<PlatformOverview>('/admin/overview'),
-    /** filter: all | awaiting | approved | suspended | unverified | admins */
+    /** filter: all | awaiting | approved | expiring | expired | suspended | unverified | admins */
     users: (params: { search?: string; filter?: string; page?: number }) =>
         api.get<Paginated<PlatformUser>>('/admin/users', { params }),
-    /** Approve a new account (it can then create events), or withdraw the approval. */
-    setApproval: (userId: Id, approved: boolean) => api.post<PlatformUser>(`/admin/users/${userId}/approval`, { approved }),
+    /** Approve a new account for a number of days (it can then create events), or withdraw the approval. */
+    setApproval: (userId: Id, approved: boolean, days?: number) =>
+        api.post<PlatformUser>(`/admin/users/${userId}/approval`, approved ? { approved, days } : { approved }),
+    /** Give an approved account more days: added to the days left, or from today if it has run out. */
+    extendAccess: (userId: Id, days: number) => api.post<PlatformUser>(`/admin/users/${userId}/validity`, { days }),
     suspend: (userId: Id) => api.post<PlatformUser>(`/admin/users/${userId}/suspend`),
     unsuspend: (userId: Id) => api.post<PlatformUser>(`/admin/users/${userId}/unsuspend`),
     events: (params: { search?: string; status?: string; page?: number }) =>

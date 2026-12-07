@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
 Schedule::command('ballotify:purge-voter-contacts')->dailyAt('03:00');
 Schedule::command('ballotify:send-reminders')->everyMinute()->withoutOverlapping();
+// Organiser accounts: "expires in 3 days" and "has expired" emails. (The lock itself needs no job: it applies the moment the period ends.)
+Schedule::command('ballotify:account-expiry')->everyTenMinutes()->withoutOverlapping();
 
 // The platform account log is kept for a year.
 Schedule::call(fn () => \App\Models\AccountLog::where('created_at', '<', now()->subYear())->delete())

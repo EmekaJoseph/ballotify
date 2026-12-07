@@ -16,10 +16,10 @@ it('lets new accounts in, but creating events waits for the admin', function () 
         ->assertForbidden()->assertJsonPath('awaiting_approval', true);
     expect(Event::count())->toBe(0);
 
-    // The admin approves: unlimited from then on.
+    // The admin approves it for a number of days.
     $admin = User::factory()->create(['is_admin' => true]);
     $this->actingAs($admin)->getJson('/api/admin/users?filter=awaiting')->assertOk()->assertJsonPath('data.0.email', 'ada@example.com');
-    $this->actingAs($admin)->postJson("/api/admin/users/{$ada->id}/approval", ['approved' => true])->assertOk();
+    $this->actingAs($admin)->postJson("/api/admin/users/{$ada->id}/approval", ['approved' => true, 'days' => 30])->assertOk();
 
     $this->actingAs($ada->fresh())->getJson('/api/me')->assertJsonPath('awaiting_approval', false);
     $id = $this->actingAs($ada->fresh())->postJson('/api/events', ['name' => 'Union election'])
@@ -35,7 +35,7 @@ it('lets new accounts in, but creating events waits for the admin', function () 
     expect(Event::count())->toBe(1);
 
     // Only the admin approves.
-    $this->actingAs($ada->fresh())->postJson("/api/admin/users/{$ada->id}/approval", ['approved' => true])->assertNotFound();
+    $this->actingAs($ada->fresh())->postJson("/api/admin/users/{$ada->id}/approval", ['approved' => true, 'days' => 30])->assertNotFound();
 });
 
 it('keeps to secret ballots: no ranked choice or motions, email only, no payments', function () {

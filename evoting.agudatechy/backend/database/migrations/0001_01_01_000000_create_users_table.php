@@ -26,6 +26,13 @@ return new class extends Migration
             $table->timestamp('suspended_at')->nullable();
             // Approved by the platform admin: until then the account can't create events.
             $table->timestamp('approved_at')->nullable();
+            // Validity period the admin gives on approval (and on each renewal). When it passes, the
+            // owner's dashboard locks until renewed; their events carry on. Null = no limit
+            // (platform admins never expire).
+            $table->timestamp('access_expires_at')->nullable()->index();
+            // Emails sent for the current period: "expires in 3 days" and "has expired". Cleared on renewal.
+            $table->timestamp('expiry_warned_at')->nullable();
+            $table->timestamp('expiry_notified_at')->nullable();
             // First-run tour seen in the dashboard.
             $table->timestamp('onboarded_at')->nullable();
             $table->rememberToken();
