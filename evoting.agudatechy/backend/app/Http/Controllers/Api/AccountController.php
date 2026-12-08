@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Support\AccountLogger;
 use App\Models\Event;
+use App\Support\EventPurger;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -36,11 +37,10 @@ class AccountController extends Controller
             throw ValidationException::withMessages(['password' => ['Platform admin accounts can’t be deleted here.']]);
         }
 
-        // Uploaded photos aren't covered by the database cascade: remove them first.
-        foreach (Event::where('user_id', $user->id)->with('candidates:id,event_id,image_path')->get(['id']) as $event) {
-            foreach ($event->candidates as $candidate) {
-                CandidateController::deleteImage($candidate->image_path);
-            }
+        // Uploaded files aren't covered by the database cascade: remove them first
+        // (events in the bin included).
+        foreach (Event::withTrashed()->where('user_id', $user->id)->get() as $event) {
+            EventPurger::deleteFiles($event);
         }
 
         $user->tokens()->delete();

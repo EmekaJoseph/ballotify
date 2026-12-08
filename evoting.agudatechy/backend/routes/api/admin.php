@@ -16,6 +16,10 @@ Route::post('users/{user}/unsuspend', [PlatformAdminController::class, 'unsuspen
 Route::post('users/{user}/approval', [PlatformAdminController::class, 'setApproval']);
 Route::post('users/{user}/validity', [PlatformAdminController::class, 'extendAccess']);
 Route::get('events', [PlatformAdminController::class, 'events']);
+// The bin: deleted events, restorable for 30 days.
+Route::get('deleted-events', [PlatformAdminController::class, 'deletedEvents']);
+Route::post('deleted-events/{id}/restore', [PlatformAdminController::class, 'restoreEvent'])->whereNumber('id');
+Route::delete('deleted-events/{id}', [PlatformAdminController::class, 'purgeEvent'])->whereNumber('id');
 Route::get('logs', [PlatformAdminController::class, 'logs']);
 Route::get('health', [PlatformAdminController::class, 'health']);
 Route::post('health/failed-jobs/{uuid}/retry', [PlatformAdminController::class, 'retryFailedJob']);

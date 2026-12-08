@@ -9,7 +9,9 @@ use App\Models\Category;
 use App\Models\Event;
 use App\Models\User;
 use App\Policies\EventPolicy;
+use App\Support\AccountLogger;
 use App\Support\Audit;
+use App\Support\EventPurger;
 use App\Support\Templates;
 use App\Support\Timeline;
 use Illuminate\Http\Request;
@@ -207,7 +209,7 @@ class EventController extends Controller
             'remove_logo' => ['sometimes', 'boolean'],
         ], ['logo.required_without' => 'Choose an image for the logo.']);
 
-        $this->deleteLogo($event->brand_logo_path);
+        self::deleteLogoFile($event->brand_logo_path);
         $event->brand_logo_path = $request->hasFile('logo') ? $this->storeLogo($request->file('logo')) : null;
         $event->save();
         Audit::log($event, 'event.logo', $event->brand_logo_path ? 'Event logo updated' : 'Event logo removed');
@@ -223,8 +225,11 @@ class EventController extends Controller
             ['password' => ['required', 'string', 'current_password:sanctum']],
             ['password.required' => 'Enter your password to delete this event.', 'password.current_password' => 'That password is incorrect.'],
         );
-        $this->deleteLogo($event->brand_logo_path);
+        // Into the bin: gone from the account and its links at once; the platform admin can
+        // restore it for 30 days, then it's removed for good with its files.
         $event->delete();
+        Audit::log($event, 'event.deleted', 'Event deleted by ' . $request->user()->name);
+        AccountLogger::record('event.deleted', "Event deleted: “{$event->name}” (in the bin for " . EventPurger::KEEP_DAYS . ' days)', $event->user, $request->user());
         return response()->json(['message' => 'Deleted']);
     }
 
@@ -533,7 +538,7 @@ class EventController extends Controller
         return self::BRAND_DIR . '/' . $filename;
     }
 
-    private function deleteLogo(?string $path): void
+    public static function deleteLogoFile(?string $path): void
     {
         if ($path && str_starts_with($path, self::BRAND_DIR . '/') && Filesystem::exists(public_path($path))) {
             Filesystem::delete(public_path($path));

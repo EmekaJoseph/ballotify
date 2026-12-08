@@ -19,6 +19,13 @@
                     <span v-else class="pill pill-upcoming"><i class="bi bi-clock"></i> Starts {{ formatDate(state.event.starts_at, true) }}</span>
                     <span class="small text-muted"><i class="bi bi-key"></i> {{ formatNumber(state.voters_total) }} member code{{ state.voters_total === 1 ? '' : 's' }}</span>
                     <span class="small text-muted"><i class="bi bi-check2-square"></i> {{ formatNumber(state.voted_total) }} have voted at least once</span>
+                    <div v-if="canManage" class="form-check form-switch mb-0 ms-1 small" :title="state.event.floor_live_counts ? 'Everyone sees the votes as they come in' : 'Votes are shown once each vote closes'">
+                        <input id="live-counts" class="form-check-input" type="checkbox" role="switch" :checked="state.event.floor_live_counts" :disabled="busy" @change="toggleLive($event)" />
+                        <label class="form-check-label" for="live-counts">
+                            <span v-if="doing === 'live'" class="spinner-border spinner-border-sm"></span> Live counts
+                        </label>
+                    </div>
+                    <span v-else-if="state.event.floor_live_counts" class="pill pill-violet">Live counts on</span>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                     <button class="btn btn-ghost btn-sm" @click="copyText(memberUrl, 'Members’ link copied')"><i class="bi bi-link-45deg"></i> Members’ link</button>
@@ -55,7 +62,19 @@
                                 <div class="fs-3 fw-800 mono text-ink">{{ formatClock(secondsUntil(current.closes_at)) }}</div>
                             </div>
                         </div>
-                        <ul class="list-unstyled d-flex flex-wrap gap-2 mb-3">
+                        <div v-if="state.event.floor_live_counts" class="d-grid gap-2 mb-3">
+                            <div v-for="(n, i) in ranked(current)" :key="n.id" class="tally-row">
+                                <span class="place">{{ i + 1 }}</span>
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <span class="fw-semibold text-ink text-break">{{ n.name }}</span>
+                                        <span class="fw-bold text-ink text-nowrap">{{ n.votes ?? 0 }} <span class="text-muted fw-normal">({{ percent(n.votes ?? 0, current.ballots) }}%)</span></span>
+                                    </div>
+                                    <div class="bar slim mt-1"><span :style="{ width: percent(n.votes ?? 0, current.ballots) + '%' }"></span></div>
+                                </div>
+                            </div>
+                        </div>
+                        <ul v-else class="list-unstyled d-flex flex-wrap gap-2 mb-3">
                             <li v-for="n in current.nominees" :key="n.id" class="nominee-chip">{{ n.name }}</li>
                         </ul>
                         <div class="d-flex justify-content-between small mb-1">
@@ -63,7 +82,8 @@
                             <span class="fw-bold text-ink">{{ formatNumber(current.ballots) }} of {{ formatNumber(state.voters_total) }}</span>
                         </div>
                         <div class="bar mb-2"><span :style="{ width: percent(current.ballots, state.voters_total) + '%' }"></span></div>
-                        <p class="small text-muted mb-3"><i class="bi bi-eye-slash"></i> Nobody sees the counts until voting closes.</p>
+                        <p v-if="state.event.floor_live_counts" class="small text-muted mb-3"><i class="bi bi-eye"></i> Live counts are on: members and the projector see these votes as they come in.</p>
+                        <p v-else class="small text-muted mb-3"><i class="bi bi-eye-slash"></i> Nobody sees the counts until voting closes.</p>
                         <button v-if="canManage" class="btn btn-primary" :disabled="busy" @click="closeVote(current)">
                             <span v-if="doing === 'close'" class="spinner-border spinner-border-sm"></span><i v-else class="bi bi-stop-circle"></i> Close voting
                         </button>
@@ -571,6 +591,21 @@ async function savePost() {
 async function removePost(r: FloorRound) {
     const ok = await confirm({ title: `Remove “${r.title}”?`, message: 'It hasn’t been voted on, so nothing else is lost.', confirmText: 'Remove', danger: true });
     if (ok) await run(() => floorApi.removeRound(props.eventId, r.id), 'Post removed', `remove-${r.id}`);
+}
+
+async function toggleLive(e: Event) {
+    const box = e.target as HTMLInputElement;
+    const on = !state.value?.event.floor_live_counts;
+    if (on && current.value) {
+        const ok = await confirm({
+            title: 'Show live counts now?',
+            message: `Everyone will see the votes for ${current.value.title} straight away, while voting is still open.`,
+            confirmText: 'Show live counts',
+        });
+        if (!ok) { box.checked = !on; return; } // puts the switch back
+    }
+    const done = await run(() => floorApi.settings(props.eventId, on), on ? 'Live counts on: everyone sees the votes as they come in' : 'Live counts off: votes show once each vote closes', 'live');
+    if (!done) box.checked = !on;
 }
 
 async function endMeeting() {

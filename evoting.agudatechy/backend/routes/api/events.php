@@ -54,5 +54,6 @@ Route::post('events/{event}/floor/rounds/{round}/open', [FloorController::class,
 Route::post('events/{event}/floor/rounds/{round}/close', [FloorController::class, 'close']);
 Route::post('events/{event}/floor/rounds/{round}/declare', [FloorController::class, 'declare']);
 Route::post('events/{event}/floor/rounds/{round}/follow-up', [FloorController::class, 'followUp']);
+Route::post('events/{event}/floor/settings', [FloorController::class, 'settings']);
 Route::post('events/{event}/floor/end', [FloorController::class, 'end']);
 Route::post('events/{event}/floor/reopen', [FloorController::class, 'reopen']);

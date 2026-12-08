@@ -244,6 +244,20 @@ export interface PlatformEvent {
     user: { id: number; name: string; email: string; suspended_at: string | null; approved_at: string | null; is_admin: boolean } | null;
 }
 
+/** An event in the bin (platform admin): restorable until purge_at. */
+export interface DeletedEvent {
+    id: number;
+    name: string;
+    mode: EventMode;
+    starts_at: string | null;
+    ends_at: string | null;
+    deleted_at: string;
+    purge_at: string;
+    voters_count: number;
+    voted_count: number;
+    user: { id: number; name: string; email: string } | null;
+}
+
 /** One line of the platform account log (admin page). */
 export interface AccountLogEntry {
     id: number;
@@ -402,7 +416,10 @@ export interface FloorRound {
 
 /** The organiser's control screen. */
 export interface FloorState {
-    event: Pick<BallotEvent, 'id' | 'name' | 'description' | 'link_token' | 'mode' | 'starts_at' | 'ends_at' | 'status' | 'brand_logo_url'>;
+    event: Pick<BallotEvent, 'id' | 'name' | 'description' | 'link_token' | 'mode' | 'starts_at' | 'ends_at' | 'status' | 'brand_logo_url'> & {
+        /** Counts shown while a vote is open (off: only once it closes). */
+        floor_live_counts: boolean;
+    };
     phase: FloorPhase;
     voters_total: number;
     voted_total: number;
@@ -415,9 +432,13 @@ export interface FloorState {
 
 /** What members' phones see. */
 export interface FloorPublicState {
-    event: { id: number; name: string; description: string | null; brand_logo_url: string | null; starts_at: string | null };
+    event: { id: number; name: string; description: string | null; brand_logo_url: string | null; starts_at: string | null; live_counts: boolean };
     phase: FloorPhase;
-    current_round: { id: number; title: string; vice_title: string | null; closes_at: string | null; nominees: { id: number; name: string }[] } | null;
+    /** ballots and votes only when the organiser turned live counts on. */
+    current_round: {
+        id: number; title: string; vice_title: string | null; closes_at: string | null; ballots: number | null;
+        nominees: { id: number; name: string; votes?: number }[];
+    } | null;
     /** Posts members can nominate for right now. */
     nominating: { id: number; title: string; vice_title: string | null }[];
     awaiting: { id: number; title: string }[];

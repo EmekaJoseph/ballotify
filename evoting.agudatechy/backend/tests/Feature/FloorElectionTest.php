@@ -280,3 +280,28 @@ it('takes nominations from members, one per code per post, and the organiser pic
     $nominate('MEMBER04', 'Eze')->assertStatus(409);
     $this->actingAs($owner)->postJson(floorUrl($e, "/rounds/{$r}/nominations"), ['open' => true])->assertStatus(409);
 });
+
+it('shows live counts while voting when the organiser turns them on', function () {
+    [$owner, $e] = makeMeeting(3);
+    $token = $e->link_token;
+    $r = openRound($owner, $e, 'Chairman', 'Vice', ['Ada', 'Bola']);
+    floorVote($e, 'MEMBER01', $r, nomineeId($r, 'Ada'))->assertOk();
+
+    // Off (the default): nobody sees counts during the vote.
+    $this->getJson("/api/public/floor/{$token}")->assertJsonPath('event.live_counts', false)
+        ->assertJsonMissingPath('current_round.nominees.0.votes')->assertJsonPath('current_round.ballots', null);
+
+    // Only the organiser's team can change it.
+    $other = User::factory()->create();
+    $this->actingAs($other)->postJson(floorUrl($e, '/settings'), ['live_counts' => true])->assertNotFound();
+
+    $this->actingAs($owner)->postJson(floorUrl($e, '/settings'), ['live_counts' => true])->assertOk()
+        ->assertJsonPath('event.floor_live_counts', true)->assertJsonPath('rounds.0.nominees.0.votes', 1);
+    floorVote($e, 'MEMBER02', $r, nomineeId($r, 'Ada'))->assertOk();
+    floorVote($e, 'MEMBER03', $r, nomineeId($r, 'Bola'))->assertOk();
+    \Illuminate\Support\Facades\Cache::flush(); // the public state is cached for 2 seconds
+    $this->getJson("/api/public/floor/{$token}")->assertJsonPath('event.live_counts', true)
+        ->assertJsonPath('current_round.ballots', 3)
+        ->assertJsonPath('current_round.nominees.0.votes', 2)->assertJsonPath('current_round.nominees.1.votes', 1);
+    expect($e->auditLogs()->where('action', 'floor.settings')->count())->toBe(1);
+});

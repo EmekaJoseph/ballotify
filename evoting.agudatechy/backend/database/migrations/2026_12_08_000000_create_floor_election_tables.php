@@ -20,6 +20,8 @@ return new class extends Migration
         Schema::table('events', function (Blueprint $table) {
             // standard = a normal election (every existing event); floor = a floor election.
             $table->string('mode', 10)->default('standard')->after('link_token');
+            // Floor elections: show the vote counts while a vote is open (off = once it closes).
+            $table->boolean('floor_live_counts')->default(false)->after('mode');
         });
 
         Schema::create('floor_rounds', function (Blueprint $table) {
@@ -95,6 +97,10 @@ return new class extends Migration
         Schema::dropIfExists('floor_round_voters');
         Schema::dropIfExists('floor_nominees');
         Schema::dropIfExists('floor_rounds');
-        Schema::table('events', fn (Blueprint $table) => $table->dropColumn('mode'));
+        // Only the columns that exist: a database migrated before a column was added doesn't have it.
+        $columns = array_values(array_filter(['mode', 'floor_live_counts'], fn ($c) => Schema::hasColumn('events', $c)));
+        if ($columns) {
+            Schema::table('events', fn (Blueprint $table) => $table->dropColumn($columns));
+        }
     }
 };

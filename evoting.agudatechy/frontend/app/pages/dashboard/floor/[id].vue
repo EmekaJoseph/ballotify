@@ -105,7 +105,7 @@
                         <p class="small text-muted mb-3">Permanently removes the posts, results, member codes and activity log.</p>
                         <button class="btn btn-danger-soft w-100" @click="deleting = true"><i class="bi bi-trash"></i> Delete event</button>
                         <EventDeleteEventDialog v-if="event" :open="deleting" :event-id="event.id" :name="event.name"
-                            message="This permanently deletes the posts, results, member codes and votes." @close="deleting = false" @deleted="onDeleted" />
+                            message="The election, its posts, results, member codes and votes are removed from your account." @close="deleting = false" @deleted="onDeleted" />
                     </div>
                 </div>
             </div>

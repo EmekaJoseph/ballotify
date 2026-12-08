@@ -8,10 +8,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Event extends Model
 {
-    use HasFactory;
+    // Deleted events sit in a bin for 30 days (platform admin can restore), then are purged.
+    use HasFactory, SoftDeletes;
 
     public const STATUS_UPCOMING = 'upcoming';
     public const STATUS_ACTIVE = 'active';
@@ -46,6 +48,7 @@ class Event extends Model
         'reminder_at' => 'datetime',
         'reminder_sent_at' => 'datetime',
         'nominations_enabled' => 'boolean',
+        'floor_live_counts' => 'boolean',
         'nominations_ends_at' => 'datetime',
     ];
 

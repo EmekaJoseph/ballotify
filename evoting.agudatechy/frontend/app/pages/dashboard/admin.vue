@@ -28,7 +28,15 @@
             </button>
         </div>
 
+        <!-- Two-step login: the admin account can do everything, so it should have it. -->
+        <div v-if="auth.user && !auth.user.two_factor_enabled" class="alert alert-warning border-0 rounded-4 small d-flex flex-wrap align-items-center gap-2 mb-3">
+            <i class="bi bi-shield-exclamation fs-5"></i>
+            <span class="flex-grow-1">Two-step login is off for this admin account. Turn it on so a stolen password alone can’t open it.</span>
+            <NuxtLink to="/dashboard/profile" class="btn btn-sm btn-warning">Turn it on</NuxtLink>
+        </div>
+
         <AdminHealth v-if="tab === 'health'" />
+        <AdminDeletedEvents v-else-if="tab === 'bin'" @changed="loadOverview" />
         <AdminAccountLog v-else-if="tab === 'log'" />
 
         <div v-else class="card-b overflow-hidden">
@@ -164,6 +172,7 @@
 </template>
 
 <script setup lang="ts">
+import { useAuthStore } from '~/stores/auth';
 import { platformApi } from '~/api/endpoints/admin';
 import type { Paginated, PlatformEvent, PlatformOverview, PlatformUser } from '~/types';
 
@@ -172,11 +181,13 @@ useHead({ title: `Admin · ${String(useRuntimeConfig().public.companyName || 'E-
 
 const toast = useToast();
 const { confirm } = useConfirm();
+const auth = useAuthStore();
 
-type Tab = 'users' | 'events' | 'log' | 'health';
+type Tab = 'users' | 'events' | 'bin' | 'log' | 'health';
 const tabs: { key: Tab; label: string; icon: string }[] = [
     { key: 'users', label: 'Accounts', icon: 'bi-people' },
     { key: 'events', label: 'Events', icon: 'bi-calendar2-week' },
+    { key: 'bin', label: 'Deleted', icon: 'bi-trash' },
     { key: 'log', label: 'Log', icon: 'bi-journal-text' },
     { key: 'health', label: 'Health', icon: 'bi-heart-pulse' },
 ];
@@ -211,7 +222,7 @@ async function loadOverview() {
 }
 
 async function load(p = 1) {
-    if (tab.value === 'health' || tab.value === 'log') return;
+    if (tab.value === 'health' || tab.value === 'log' || tab.value === 'bin') return;
     loading.value = true;
     try {
         page.value = tab.value === 'users'

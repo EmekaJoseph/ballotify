@@ -2,7 +2,10 @@
     <BaseModal :open="open" :title="`Delete “${name}”?`" size="sm" @close="close">
         <div class="d-flex gap-3 align-items-start mb-3">
             <div class="icon-tile danger flex-shrink-0"><i class="bi bi-exclamation-triangle"></i></div>
-            <p class="small text-muted mb-0">{{ message }} <b class="text-ink">This can’t be undone.</b></p>
+            <p class="small text-muted mb-0">
+                {{ message }} Its voting link stops working at once.
+                <span class="d-block mt-2">Deleted by mistake? Contact support within <b class="text-ink">30 days</b> to get it back. After that it’s gone for good.</span>
+            </p>
         </div>
         <form id="delete-event-form" novalidate @submit.prevent="remove">
             <label for="del-event-pw" class="form-label">Enter your password to confirm</label>
@@ -12,7 +15,7 @@
         <template #footer>
             <button class="btn btn-ghost" :disabled="deleting" @click="close">Cancel</button>
             <button type="submit" form="delete-event-form" class="btn btn-danger" :disabled="deleting || !password">
-                <span v-if="deleting" class="spinner-border spinner-border-sm"></span><i v-else class="bi bi-trash"></i> Delete permanently
+                <span v-if="deleting" class="spinner-border spinner-border-sm"></span><i v-else class="bi bi-trash"></i> Delete event
             </button>
         </template>
     </BaseModal>

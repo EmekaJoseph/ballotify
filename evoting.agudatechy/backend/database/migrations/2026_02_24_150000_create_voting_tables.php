@@ -42,6 +42,9 @@ return new class extends Migration
             $table->boolean('nominations_enabled')->default(false);
             $table->timestamp('nominations_ends_at')->nullable();
             $table->timestamps();
+            // Deleted events sit in a bin for 30 days (the platform admin can restore them),
+            // then ballotify:purge-deleted-events removes them for good.
+            $table->softDeletes()->index();
             $table->index(['reminder_at', 'reminder_sent_at']);
         });
 

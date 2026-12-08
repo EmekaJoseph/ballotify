@@ -20,6 +20,8 @@ export const floorApi = {
     declare: (eventId: Id, roundId: Id, data: { winner_nominee_id: number | null; vice_nominee_id: number | null }) =>
         api.post<FloorState>(`${base(eventId)}/rounds/${roundId}/declare`, data),
     followUp: (eventId: Id, roundId: Id, nomineeIds: number[]) => api.post<FloorState>(`${base(eventId)}/rounds/${roundId}/follow-up`, { nominee_ids: nomineeIds }),
+    /** Live counts: everyone sees the votes while a vote is open. */
+    settings: (eventId: Id, liveCounts: boolean) => api.post<FloorState>(`${base(eventId)}/settings`, { live_counts: liveCounts }),
     end: (eventId: Id) => api.post<FloorState>(`${base(eventId)}/end`),
     reopen: (eventId: Id) => api.post<FloorState>(`${base(eventId)}/reopen`),
 };

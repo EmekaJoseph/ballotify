@@ -15,6 +15,8 @@ export function useFloorLive<T extends { server_time: string }>(opts: {
     /** Polling: ms between checks without / with a live connection. */
     pollMs?: number;
     pollConnectedMs?: number;
+    /** While true, poll every pollMs even with a live connection (e.g. live counts during a vote). */
+    fastWhen?: () => boolean;
 }) {
     const state = ref<T | null>(null) as Ref<T | null>;
     const error = ref<unknown>(null);
@@ -83,7 +85,7 @@ export function useFloorLive<T extends { server_time: string }>(opts: {
         const connectedMs = opts.pollConnectedMs ?? 30000;
         pollTimer = setInterval(() => {
             if (document.visibilityState !== 'visible') return;
-            const gap = echo && $live.connected() ? connectedMs : pollMs;
+            const gap = echo && $live.connected() && !opts.fastWhen?.() ? connectedMs : pollMs;
             if (Date.now() - lastFetch >= gap - 250) load();
         }, Math.min(pollMs, 5000));
         document.addEventListener('visibilitychange', onVisible);

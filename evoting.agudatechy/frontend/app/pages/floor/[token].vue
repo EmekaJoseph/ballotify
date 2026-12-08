@@ -100,12 +100,30 @@
                     </button>
                 </div>
 
+                <!-- Live counts (when the organisers turned them on) -->
+                <div v-if="round && liveCounts" class="card-b pad mb-3">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <div class="small-caps"><span class="live-dot"></span> Live count · {{ round.title }}</div>
+                        <span class="small text-muted">{{ formatNumber(round.ballots ?? 0) }} voted</span>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <div v-for="n in liveRanked" :key="n.id">
+                            <div class="d-flex justify-content-between gap-2 small">
+                                <span class="fw-semibold text-ink text-break">{{ n.name }}</span>
+                                <span class="fw-bold text-ink text-nowrap">{{ n.votes ?? 0 }}</span>
+                            </div>
+                            <div class="live-bar"><span :style="{ width: percent(n.votes ?? 0, round.ballots ?? 0) + '%' }"></span></div>
+                        </div>
+                    </div>
+                    <p class="small text-muted mt-2 mb-0">Not final until voting closes.</p>
+                </div>
+
                 <!-- Voted / waiting -->
                 <div v-else class="card-b pad text-center mb-3 waiting">
                     <template v-if="round">
                         <div class="icon-tile lg green mx-auto mb-3"><i class="bi bi-check2-circle"></i></div>
                         <h2 class="h5 fw-800 mb-1">Your vote for {{ round.title }} is counted</h2>
-                        <p class="text-muted small mb-0">The result shows here when voting closes. Keep this page open.</p>
+                        <p class="text-muted small mb-0">{{ liveCounts ? 'Live counts are below.' : 'The result shows here when voting closes.' }} Keep this page open.</p>
                     </template>
                     <template v-else>
                         <div class="spinner-grow text-brand mb-3" role="status" aria-hidden="true"></div>
@@ -175,7 +193,11 @@ const { state, error, load, secondsUntil } = useFloorLive<FloorPublicState>({
     eventId: (): number | undefined => (state.value as FloorPublicState | null)?.event.id,
     pollMs: 5000,
     pollConnectedMs: 30000,
+    // Live counts during a vote: check every 5 seconds even when connected.
+    fastWhen: (): boolean => !!(state.value as FloorPublicState | null)?.event.live_counts && !!(state.value as FloorPublicState | null)?.current_round,
 });
+const liveCounts = computed(() => !!state.value?.event.live_counts);
+const liveRanked = computed(() => [...(state.value?.current_round?.nominees ?? [])].sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0)));
 const notFound = computed(() => apiStatus(error.value) === 404);
 useHead({ title: computed(() => `Vote · ${state.value?.event.name ?? 'E-voting'}`) });
 
@@ -314,6 +336,9 @@ async function castVote() {
 .code-input { font-size: clamp(1.4rem, 6vw, 1.9rem); font-weight: 700; text-align: center; letter-spacing: .25em; text-transform: uppercase; padding: 1rem; border-radius: 16px; border-width: 2px; }
 .code-input::placeholder { letter-spacing: .25em; color: var(--line-strong); }
 .nominate { padding: 1.2rem 1.3rem; border: 1.5px dashed var(--brand-500); }
+.live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--success); margin-right: .3rem; animation: pulse-dot 1.6s infinite; }
+.live-bar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-top: .25rem; }
+.live-bar > span { display: block; height: 100%; background: var(--brand-500); border-radius: 999px; transition: width .6s; }
 .ballot { padding: 1.4rem; border: 2px solid var(--brand-500); }
 .choice { display: flex; align-items: center; gap: .8rem; padding: 1rem 1.1rem; border: 1.5px solid var(--line); border-radius: 14px; cursor: pointer; transition: border-color .15s, background-color .15s; }
 .choice .form-check-input { width: 1.3rem; height: 1.3rem; margin: 0; flex-shrink: 0; }

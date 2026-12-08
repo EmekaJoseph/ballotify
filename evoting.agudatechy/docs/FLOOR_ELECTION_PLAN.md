@@ -162,3 +162,4 @@ Plus the mode choice on the create screen and a "Floor election" badge on event 
 3. **Ending:** only when the organiser clicks "End voting" (it can be reopened).
 4. **Results are automatic:** when voting closes (button or countdown), 1st takes the post and 2nd the vice. A tie for either place, or no votes, waits for the organiser (pick, or a follow-up vote). "Change result" stays for refusals. A follow-up vote settles itself but is not listed as a post of its own.
 5. **Wording:** the screens say "Voting", not "Meeting".
+6. **Live counts (9 Dec 2026):** an on/off switch per event ("Live counts" on the Voting bar), off by default. On: members' phones, the projector and the organiser see the counts while a vote is open. Phones are pinged at most every 3 seconds and also check every 5 seconds during a live vote.

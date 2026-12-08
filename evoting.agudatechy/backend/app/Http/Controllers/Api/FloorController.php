@@ -306,6 +306,22 @@ class FloorController extends Controller
 
     // ------------------------------------------------------------------ the meeting
 
+    /** Settings of the floor election: live counts on or off. */
+    public function settings(Request $request, Event $event)
+    {
+        $this->floorEvent($event, 'manage');
+        $data = $request->validate(['live_counts' => ['required', 'boolean']]);
+        if ((bool) $event->floor_live_counts !== (bool) $data['live_counts']) {
+            $event->forceFill(['floor_live_counts' => $data['live_counts']])->save();
+            Audit::log($event, 'floor.settings', $data['live_counts']
+                ? 'Live counts turned on: everyone sees the votes while a vote is open'
+                : 'Live counts turned off: votes are shown once each vote closes');
+            FloorMeeting::changed($event);
+        }
+
+        return $this->state($event);
+    }
+
     /** End the meeting: no more rounds or votes. Members' phones show the final results. */
     public function end(Event $event)
     {

@@ -1,5 +1,5 @@
 import api from '../index';
-import type { AccountLogEntry, AuditEntry, BallotEvent, Candidate, CandidateImportResult, CandidateImportRow, Category, EventResults, EventTemplate, GeneratedCode, MemberRole, MessagingStatus, Paginated, PlatformEvent, PlatformOverview, PlatformUser, ResultsVisibility, SystemHealth, TeamInfo, TeamMember, User, Voter, VoterContact, NominationSummary, ResultCertificateInfo } from '~/types';
+import type { AccountLogEntry, AuditEntry, DeletedEvent, BallotEvent, Candidate, CandidateImportResult, CandidateImportRow, Category, EventResults, EventTemplate, GeneratedCode, MemberRole, MessagingStatus, Paginated, PlatformEvent, PlatformOverview, PlatformUser, ResultsVisibility, SystemHealth, TeamInfo, TeamMember, User, Voter, VoterContact, NominationSummary, ResultCertificateInfo } from '~/types';
 
 type Id = number | string;
 
@@ -147,6 +147,12 @@ export const platformApi = {
     /** Account log: group admin | signin | security; failed = failed sign-ins only. */
     logs: (params: { search?: string; group?: string; failed?: boolean; page?: number }) =>
         api.get<Paginated<AccountLogEntry>>('/admin/logs', { params: { ...params, failed: params.failed ? 1 : undefined } }),
+    /** The bin: deleted events, restorable for 30 days. */
+    deletedEvents: (params: { search?: string; page?: number }) =>
+        api.get<Paginated<DeletedEvent>>('/admin/deleted-events', { params }),
+    restoreEvent: (eventId: Id) => api.post(`/admin/deleted-events/${eventId}/restore`),
+    /** Remove a binned event for good now (admin's password). */
+    purgeEvent: (eventId: Id, password: string) => api.delete(`/admin/deleted-events/${eventId}`, { data: { password } }),
     health: () => api.get<SystemHealth>('/admin/health'),
     /** uuid 'all' = every failed job. */
     retryFailedJob: (uuid: string) => api.post(`/admin/health/failed-jobs/${uuid}/retry`),

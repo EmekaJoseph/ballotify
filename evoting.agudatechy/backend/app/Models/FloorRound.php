@@ -54,9 +54,13 @@ class FloorRound extends Model
         return $this->status === self::VOTING && ($this->closes_at === null || $this->closes_at->isFuture());
     }
 
-    /** Vote counts may be shown: voting has finished in this round. */
-    public function countsVisible(): bool
+    /**
+     * Vote counts may be shown: voting has finished in this round, or the event shows
+     * live counts (the floor_live_counts setting) and the vote is on.
+     */
+    public function countsVisible(bool $liveCounts = false): bool
     {
-        return in_array($this->status, [self::CLOSED, self::DECLARED], true);
+        return in_array($this->status, [self::CLOSED, self::DECLARED], true)
+            || ($liveCounts && $this->status === self::VOTING);
     }
 }

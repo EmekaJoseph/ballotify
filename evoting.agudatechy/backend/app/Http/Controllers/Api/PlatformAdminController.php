@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Voter;
 use App\Support\AccountLogger;
 use App\Support\Audit;
+use App\Support\EventPurger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -283,5 +284,55 @@ class PlatformAdminController extends Controller
             ->paginate(25);
 
         return response()->json($events);
+    }
+
+    // ------------------------------------------------------------------ the bin
+
+    /** Deleted events, newest first, with how long until each is removed for good. */
+    public function deletedEvents(Request $request)
+    {
+        $data = $request->validate(['search' => ['nullable', 'string', 'max:255']]);
+
+        $page = Event::onlyTrashed()
+            ->select(['id', 'user_id', 'name', 'mode', 'starts_at', 'ends_at', 'deleted_at'])
+            ->with(['user:id,name,email'])
+            ->when($data['search'] ?? null, function ($q, $term) {
+                $like = $this->like($term);
+                $q->where(fn ($w) => $w->where('name', 'like', $like)
+                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like)->orWhere('email', 'like', $like)));
+            })
+            ->withCount(['voters', 'voters as voted_count' => fn ($q) => $q->whereNotNull('used_at')])
+            ->orderByDesc('deleted_at')
+            ->paginate(25);
+
+        $page->getCollection()->transform(function (Event $e) {
+            $e->setAttribute('purge_at', $e->deleted_at->copy()->addDays(EventPurger::KEEP_DAYS)->toIso8601String());
+            return $e;
+        });
+
+        return response()->json($page);
+    }
+
+    public function restoreEvent(int $id)
+    {
+        $event = Event::onlyTrashed()->findOrFail($id);
+        $event->restore();
+        Audit::log($event, 'event.restored', 'Event restored from the bin by the platform admin');
+        AccountLogger::record('admin.restored', "Event restored from the bin: “{$event->name}”", $event->user);
+
+        return response()->json(['message' => 'Restored', 'id' => $event->id]);
+    }
+
+    /** Remove a deleted event for good now, instead of waiting for the 30 days. */
+    public function purgeEvent(Request $request, int $id)
+    {
+        $request->validate(['password' => ['required', 'string', 'current_password:sanctum']], ['password.current_password' => 'That password is incorrect.']);
+        $event = Event::onlyTrashed()->findOrFail($id);
+        $name = $event->name;
+        $owner = $event->user;
+        EventPurger::purge($event);
+        AccountLogger::record('admin.event_purged', "Deleted event removed for good: “{$name}”", $owner);
+
+        return response()->json(['message' => 'Removed for good']);
     }
 }

@@ -128,9 +128,9 @@ class FloorMeeting
         return $out;
     }
 
-    private static function nomineeRows(FloorRound $round): array
+    private static function nomineeRows(FloorRound $round, bool $liveCounts): array
     {
-        $visible = $round->countsVisible();
+        $visible = $round->countsVisible($liveCounts);
 
         return $round->nominees->map(fn (FloorNominee $n) => [
             'id' => $n->id,
@@ -146,7 +146,7 @@ class FloorMeeting
         $rounds = self::rounds($event);
 
         return [
-            'event' => $event->only(['id', 'name', 'description', 'link_token', 'mode', 'starts_at', 'ends_at', 'status', 'brand_logo_url']),
+            'event' => $event->only(['id', 'name', 'description', 'link_token', 'mode', 'floor_live_counts', 'starts_at', 'ends_at', 'status', 'brand_logo_url']),
             'phase' => self::phase($event),
             'voters_total' => $event->voters()->count(),
             'voted_total' => $event->voters()->whereNotNull('used_at')->count(),
@@ -168,7 +168,7 @@ class FloorMeeting
                 'winner_nominee_id' => $r->winner_nominee_id,
                 'vice_nominee_id' => $r->vice_nominee_id,
                 'declared_at' => $r->declared_at,
-                'nominees' => self::nomineeRows($r),
+                'nominees' => self::nomineeRows($r, (bool) $event->floor_live_counts),
             ])->values()->all(),
             'elected' => array_values(self::elected($event)),
             'server_time' => now()->toIso8601String(),
@@ -192,6 +192,7 @@ class FloorMeeting
                     'description' => $event->description,
                     'brand_logo_url' => $event->brand_logo_url,
                     'starts_at' => $event->starts_at,
+                    'live_counts' => (bool) $event->floor_live_counts,
                 ],
                 'phase' => self::phase($event),
                 'current_round' => $current ? [
@@ -199,7 +200,10 @@ class FloorMeeting
                     'title' => $current->title,
                     'vice_title' => $current->vice_title,
                     'closes_at' => $current->closes_at,
-                    'nominees' => $current->nominees->map(fn (FloorNominee $n) => ['id' => $n->id, 'name' => $n->name])->values()->all(),
+                    // Live counts (if the organiser turned them on): totals only, never who voted how.
+                    'ballots' => $event->floor_live_counts ? $current->ballots : null,
+                    'nominees' => $current->nominees->map(fn (FloorNominee $n) => ['id' => $n->id, 'name' => $n->name]
+                        + ($event->floor_live_counts ? ['votes' => $n->votes] : []))->values()->all(),
                 ] : null,
                 // Posts members can nominate for right now.
                 'nominating' => $rounds->filter(fn (FloorRound $r) => $r->status === FloorRound::DRAFT && $r->nominations_open)

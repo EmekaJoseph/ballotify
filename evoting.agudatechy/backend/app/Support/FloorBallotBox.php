@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\FloorNominee;
 use App\Models\FloorRound;
 use App\Models\Voter;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 use function Illuminate\Support\defer;
@@ -18,6 +19,8 @@ use function Illuminate\Support\defer;
  */
 class FloorBallotBox
 {
+    private const LIVE_PING_SECONDS = 3;
+
     /** @throws BallotRejected with a voter-friendly message and an HTTP status */
     public static function cast(Event $event, string $code, int $roundId, int $nomineeId): void
     {
@@ -67,6 +70,12 @@ class FloorBallotBox
             'used' => throw new BallotRejected('You have already voted for this post.', 409),
             default => null,
         };
+
+        // Live counts: phones and the projector are told to refresh, at most every few
+        // seconds (a burst of votes is one message, not hundreds). They also poll.
+        if ($event->floor_live_counts && Cache::add("floor-live-ping:{$event->id}", 1, self::LIVE_PING_SECONDS)) {
+            FloorMeeting::changed($event);
+        }
 
         // The organiser's screen updates its "voted" count. Private channel only: phones
         // aren't told about each vote (it would flood them), only about round changes.

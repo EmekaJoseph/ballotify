@@ -27,7 +27,14 @@
                     <div class="label"><span class="dot"></span> Voting now</div>
                     <h1 class="post">{{ live.title }}</h1>
                     <p v-if="live.vice_title" class="sub">2nd place becomes {{ live.vice_title }}</p>
-                    <div class="names">
+                    <div v-if="state.event.floor_live_counts" class="tally my-4">
+                        <div v-for="n in [...live.nominees].sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0))" :key="n.id" class="row-t">
+                            <span class="n">{{ n.name }}</span>
+                            <span class="bar-t"><span :style="{ width: percent(n.votes ?? 0, live.ballots) + '%' }"></span></span>
+                            <span class="v">{{ n.votes ?? 0 }}</span>
+                        </div>
+                    </div>
+                    <div v-else class="names">
                         <div v-for="n in live.nominees" :key="n.id" class="name">{{ n.name }}</div>
                     </div>
                     <div class="meter">
