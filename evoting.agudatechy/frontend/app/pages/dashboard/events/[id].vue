@@ -116,7 +116,9 @@
                     <div v-if="can('own')" class="card-b pad danger-zone">
                         <h3 class="h6 fw-800 mb-2 text-danger">Delete event</h3>
                         <p class="small text-muted mb-3">Permanently removes the ballot, voter list, results and activity log.</p>
-                        <button class="btn btn-danger-soft w-100" @click="remove"><i class="bi bi-trash"></i> Delete event</button>
+                        <button class="btn btn-danger-soft w-100" @click="deleting = true"><i class="bi bi-trash"></i> Delete event</button>
+                        <EventDeleteEventDialog v-if="event" :open="deleting" :event-id="event.id" :name="event.name"
+                            message="This permanently deletes the ballot, all voter codes and all votes." @close="deleting = false" @deleted="onDeleted" />
                     </div>
                     </div>
                 </div>
@@ -324,6 +326,11 @@ async function load(silent = false) {
     try {
         event.value = (await adminApi.getEvent(eventId.value)).data;
         notFound.value = false;
+        // A floor election is run from its own page.
+        if (event.value?.mode === 'floor') {
+            await navigateTo({ path: `/dashboard/floor/${event.value.id}`, query: route.query.tab ? { tab: route.query.tab } : {} }, { replace: true });
+            return;
+        }
     } catch (e) {
         if (apiStatus(e) === 404) notFound.value = true;
         else if (!silent) loadError.value = apiErrorMessage(e);
@@ -368,22 +375,12 @@ async function onVotesReset() {
     await load(true);
 }
 
-async function remove() {
-    if (!event.value) return;
-    const ok = await confirm({
-        title: `Delete “${event.value.name}”?`,
-        message: 'This permanently deletes the ballot, all voter codes and all votes. This cannot be undone.',
-        confirmText: 'Delete permanently',
-        danger: true,
-    });
-    if (!ok) return;
-    try {
-        await adminApi.deleteEvent(eventId.value);
-        toast.success('Event deleted');
-        await navigateTo('/dashboard/events');
-    } catch (e) {
-        toast.error(apiErrorMessage(e));
-    }
+// Deleting asks for the owner's password (EventDeleteEventDialog).
+const deleting = ref(false);
+async function onDeleted() {
+    deleting.value = false;
+    toast.success('Event deleted');
+    await navigateTo('/dashboard/events');
 }
 </script>
 

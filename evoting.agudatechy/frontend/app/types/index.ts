@@ -78,11 +78,15 @@ export interface Voter {
     created_at?: string;
 }
 
+export type EventMode = 'standard' | 'floor';
+
 export interface BallotEvent {
     id: number;
     name: string;
     description: string | null;
     link_token: string;
+    /** standard = a normal election; floor = posts voted on one at a time at the meeting. */
+    mode?: EventMode;
     starts_at: string | null;
     ends_at: string | null;
     status: EventStatus;
@@ -359,4 +363,64 @@ export interface ResultCertificateInfo {
     valid?: boolean;
     matches_current?: boolean | null;
     message?: string;
+}
+
+// ---------------------------------------------------------------- Floor elections
+
+export type FloorRoundStatus = 'draft' | 'voting' | 'closed' | 'declared';
+export type FloorPhase = 'not_started' | 'open' | 'ended';
+
+export interface FloorNominee {
+    id: number;
+    name: string;
+    /** Null while voting is open (nobody sees counts until it closes). */
+    votes: number | null;
+}
+
+export interface FloorRound {
+    id: number;
+    position: number;
+    title: string;
+    /** Null = a post with no vice. */
+    vice_title: string | null;
+    status: FloorRoundStatus;
+    /** Members can put names forward for this post. */
+    nominations_open: boolean;
+    /** Names members put forward, most nominated first (the organiser picks the nominees). */
+    nominations: { name: string; count: number }[];
+    /** A follow-up vote between tied nominees of this round. */
+    follow_up_of: number | null;
+    voting_opened_at: string | null;
+    closes_at: string | null;
+    voting_closed_at: string | null;
+    ballots: number;
+    winner_nominee_id: number | null;
+    vice_nominee_id: number | null;
+    declared_at: string | null;
+    nominees: FloorNominee[];
+}
+
+/** The organiser's control screen. */
+export interface FloorState {
+    event: Pick<BallotEvent, 'id' | 'name' | 'description' | 'link_token' | 'mode' | 'starts_at' | 'ends_at' | 'status' | 'brand_logo_url'>;
+    phase: FloorPhase;
+    voters_total: number;
+    voted_total: number;
+    current_round_id: number | null;
+    rounds: FloorRound[];
+    /** People declared so far (a post or a vice). */
+    elected: { name: string; post: string; round_id: number }[];
+    server_time: string;
+}
+
+/** What members' phones see. */
+export interface FloorPublicState {
+    event: { id: number; name: string; description: string | null; brand_logo_url: string | null; starts_at: string | null };
+    phase: FloorPhase;
+    current_round: { id: number; title: string; vice_title: string | null; closes_at: string | null; nominees: { id: number; name: string }[] } | null;
+    /** Posts members can nominate for right now. */
+    nominating: { id: number; title: string; vice_title: string | null }[];
+    awaiting: { id: number; title: string }[];
+    declared: { id: number; title: string; vice_title: string | null; winner: string | null; vice: string | null; ballots: number; nominees: { name: string; votes: number }[] }[];
+    server_time: string;
 }

@@ -63,7 +63,7 @@ watch(() => props.open, (o) => {
 
 function link(v: Voter) {
     return whatsappLink(v.phone, voterCodeMessage({
-        eventName: props.event.name, voterName: v.name, code: v.code, voteUrl: props.voteUrl,
+        eventName: props.event.name, voterName: v.name, code: v.code, voteUrl: props.voteUrl, floor: props.event.mode === 'floor',
         endsAt: props.event.ends_at, reminder: reminder.value,
     }));
 }

@@ -53,5 +53,9 @@ class AppServiceProvider extends ServiceProvider
         // Candidate photos: one request per photo per voter (a 300-person hall with 10 candidates
         // is 3,000 in the first minute). Harmless to serve and cached by browsers, so the ceiling is high.
         RateLimiter::for('photos', fn (Request $request) => Limit::perMinute(20000)->by($request->ip()));
+
+        // Floor elections: every phone in the hall checks the meeting state every few seconds
+        // (more often when live updates are off), often over one shared Wi-Fi. Cached, so cheap.
+        RateLimiter::for('floor', fn (Request $request) => Limit::perMinute(20000)->by($request->ip()));
     }
 }

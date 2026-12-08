@@ -1,7 +1,7 @@
-/** Public URLs for an event, built from the site the organiser is using. */
-export function useEventLinks(token: MaybeRefOrGetter<string | undefined>) {
+/** Public URLs for an event, built from the site the organiser is using. A floor election votes at /floor/{token}. */
+export function useEventLinks(token: MaybeRefOrGetter<string | undefined>, mode?: MaybeRefOrGetter<string | undefined>) {
     const origin = import.meta.client ? window.location.origin : '';
-    const voteUrl = computed(() => (toValue(token) ? `${origin}/vote/${toValue(token)}` : ''));
+    const voteUrl = computed(() => (toValue(token) ? `${origin}/${toValue(mode) === 'floor' ? 'floor' : 'vote'}/${toValue(token)}` : ''));
     const resultsUrl = computed(() => (toValue(token) ? `${origin}/event/${toValue(token)}/results` : ''));
     return { voteUrl, resultsUrl };
 }

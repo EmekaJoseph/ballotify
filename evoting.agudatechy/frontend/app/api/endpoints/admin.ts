@@ -12,6 +12,8 @@ export interface EventPayload {
     reminder_at?: string | null;
     /** Create only: start from a template. */
     template?: string | null;
+    /** Create only: a floor election instead of a normal one. */
+    mode?: 'standard' | 'floor';
     nominations_enabled?: boolean;
     nominations_ends_at?: string | null;
 }
@@ -55,7 +57,8 @@ export const adminApi = {
     updateEvent: (eventId: Id, data: EventPayload) => api.patch<BallotEvent>(`/events/${eventId}`, data),
     /** Event logo (multipart: logo, or remove_logo=1). */
     updateLogo: (eventId: Id, form: FormData) => api.post<BallotEvent>(`/events/${eventId}/logo`, form),
-    deleteEvent: (eventId: Id) => api.delete(`/events/${eventId}`),
+    /** Permanent, so the owner's password is required. */
+    deleteEvent: (eventId: Id, password: string) => api.delete(`/events/${eventId}`, { data: { password } }),
     /** Copies the ballot (no voters, votes or dates) into a new event. */
     duplicateEvent: (eventId: Id) => api.post<BallotEvent>(`/events/${eventId}/duplicate`),
     getVotingLink: (eventId: Id) =>

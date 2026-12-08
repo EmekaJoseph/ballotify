@@ -21,6 +21,7 @@ class CategoryController extends Controller
     public function store(Request $request, Event $event)
     {
         Gate::authorize('manage', $event);
+        $event->ensureStandard(); // not for floor elections
         $this->ensureBallotEditable($event);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('categories')->where('event_id', $event->id)],

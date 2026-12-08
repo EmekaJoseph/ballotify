@@ -107,8 +107,15 @@ class EventController extends Controller
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date'],
             'template' => ['nullable', Rule::in(array_keys(Templates::all()))],
+            'mode' => ['nullable', Rule::in([Event::MODE_STANDARD, Event::MODE_FLOOR])],
         ]);
         $this->ensureApproved($request->user());
+        // A floor election has no ballot template and no fixed end: the organiser ends the meeting.
+        if (($data['mode'] ?? null) === Event::MODE_FLOOR) {
+            $data['template'] = null;
+            $data['ends_at'] = null;
+            $data['results_visibility'] = Event::RESULTS_PRIVATE;
+        }
         $this->ensureValidWindow($data['starts_at'] ?? null, $data['ends_at'] ?? null);
         $template = isset($data['template']) ? Templates::all()[$data['template']] : [];
 
@@ -118,6 +125,7 @@ class EventController extends Controller
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
                 'link_token' => Str::uuid()->toString(),
+                'mode' => $data['mode'] ?? Event::MODE_STANDARD,
                 'starts_at' => $data['starts_at'] ?? null,
                 'ends_at' => $data['ends_at'] ?? null,
                 'results_visibility' => $data['results_visibility'] ?? $template['results_visibility'] ?? Event::RESULTS_AFTER_CLOSE,
@@ -127,7 +135,7 @@ class EventController extends Controller
             }
             return $event;
         });
-        Audit::log($event, 'event.created', "Event “{$event->name}” created" . (isset($data['template']) ? " from the “{$template['name']}” template" : ''));
+        Audit::log($event, 'event.created', ($event->isFloor() ? "Floor election “{$event->name}” created" : "Event “{$event->name}” created") . (isset($data['template']) ? " from the “{$template['name']}” template" : ''));
 
         return response()->json($this->present($event->loadCount($this->counts()), $request->user()), 201);
     }
@@ -154,6 +162,10 @@ class EventController extends Controller
             'nominations_enabled' => ['sometimes', 'boolean'],
             'nominations_ends_at' => ['sometimes', 'nullable', 'date'],
         ]);
+        // Floor elections: only the name, description and start; the meeting is ended from its control screen.
+        if ($event->isFloor()) {
+            $data = array_intersect_key($data, array_flip(['name', 'description', 'starts_at']));
+        }
         // Compare against the stored value for whichever bound was not sent.
         $start = array_key_exists('starts_at', $data) ? $data['starts_at'] : $event->starts_at;
         $end = array_key_exists('ends_at', $data) ? $data['ends_at'] : $event->ends_at;
@@ -203,9 +215,14 @@ class EventController extends Controller
         return response()->json($this->present($event->loadCount($this->counts()), $request->user()));
     }
 
-    public function destroy(Event $event)
+    /** Deleting is permanent, so the owner confirms with their password. */
+    public function destroy(Request $request, Event $event)
     {
         Gate::authorize('own', $event);
+        $request->validate(
+            ['password' => ['required', 'string', 'current_password:sanctum']],
+            ['password.required' => 'Enter your password to delete this event.', 'password.current_password' => 'That password is incorrect.'],
+        );
         $this->deleteLogo($event->brand_logo_path);
         $event->delete();
         return response()->json(['message' => 'Deleted']);
@@ -228,6 +245,7 @@ class EventController extends Controller
                 'name' => Str::limit($event->name, 245, '') . ' (copy)',
                 'description' => $event->description,
                 'link_token' => Str::uuid()->toString(),
+                'mode' => $event->mode,
                 'results_visibility' => $event->results_visibility,
                 'starts_at' => null,
                 'ends_at' => null,
@@ -255,6 +273,13 @@ class EventController extends Controller
                 ]);
             }
 
+            // Floor election: the list of posts (not the nominees or votes).
+            if ($event->isFloor()) {
+                foreach ($event->rounds()->whereNull('follow_up_of')->get() as $i => $round) {
+                    \App\Models\FloorRound::create(['event_id' => $copy->id, 'position' => $i + 1, 'title' => $round->title, 'vice_title' => $round->vice_title]);
+                }
+            }
+
             return $copy;
         });
 
@@ -269,7 +294,7 @@ class EventController extends Controller
         $frontend = rtrim(config('app.frontend_url'), '/');
         return response()->json([
             'token' => $event->link_token,
-            'public_url' => "{$frontend}/vote/{$event->link_token}",
+            'public_url' => $event->votingUrl(),
             'results_url' => "{$frontend}/event/{$event->link_token}/results",
         ]);
     }

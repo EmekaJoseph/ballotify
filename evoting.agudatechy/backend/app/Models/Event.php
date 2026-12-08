@@ -22,11 +22,16 @@ class Event extends Model
     public const RESULTS_PRIVATE = 'private';
     public const RESULTS_OPTIONS = [self::RESULTS_LIVE, self::RESULTS_AFTER_CLOSE, self::RESULTS_PRIVATE];
 
+    /** standard = a normal election; floor = a floor election (posts voted on one at a time at the meeting). */
+    public const MODE_STANDARD = 'standard';
+    public const MODE_FLOOR = 'floor';
+
     protected $fillable = [
         'user_id',
         'name',
         'description',
         'link_token',
+        'mode',
         'starts_at',
         'ends_at',
         'results_visibility',
@@ -46,6 +51,7 @@ class Event extends Model
 
     protected $attributes = [
         'results_visibility' => self::RESULTS_AFTER_CLOSE,
+        'mode' => self::MODE_STANDARD,
     ];
 
     protected $appends = ['status', 'ballot_locked', 'brand_logo_url'];
@@ -67,6 +73,25 @@ class Event extends Model
     public function candidates(): HasMany
     {
         return $this->hasMany(Candidate::class)->orderBy('id');
+    }
+
+    /** Floor elections only: the posts voted on at the meeting, in order. */
+    public function rounds(): HasMany
+    {
+        return $this->hasMany(FloorRound::class)->orderBy('position')->orderBy('id');
+    }
+
+    public function isFloor(): bool
+    {
+        return $this->mode === self::MODE_FLOOR;
+    }
+
+    /** Normal-election endpoints (ballot, candidates, nominations, certificates, reset) refuse a floor election. */
+    public function ensureStandard(): void
+    {
+        if ($this->isFloor()) {
+            abort(response()->json(['message' => 'This isn’t available for a floor election.'], 409));
+        }
     }
 
     public function voters(): HasMany
@@ -159,11 +184,20 @@ class Event extends Model
     /**
      * Public lookup by voting-link token. Events of suspended organisers are
      * treated as not found, so their ballots and results go dark at once.
+     * Only events of the given mode: the normal voting pages never find a floor
+     * election, and the floor pages never find a normal one.
      */
-    public function scopePublicToken(Builder $query, string $token): Builder
+    public function scopePublicToken(Builder $query, string $token, string $mode = self::MODE_STANDARD): Builder
     {
         return $query->where('link_token', $token)
+            ->where('mode', $mode)
             ->whereHas('user', fn (Builder $q) => $q->whereNull('suspended_at'));
+    }
+
+    /** Members' voting page: /vote/{token}, or /floor/{token} for a floor election. */
+    public function votingUrl(): string
+    {
+        return rtrim((string) config('app.frontend_url'), '/') . ($this->isFloor() ? '/floor/' : '/vote/') . $this->link_token;
     }
 
     /** Events this user owns or co-organises. */

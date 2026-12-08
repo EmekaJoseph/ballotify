@@ -54,6 +54,7 @@ class CertificateController extends Controller
     public function issue(Request $request, Event $event)
     {
         Gate::authorize('manage', $event);
+        $event->ensureStandard(); // not for floor elections
         if ($event->status !== Event::STATUS_COMPLETED) {
             return response()->json(['message' => 'Results can be certified once voting has closed.'], 422);
         }

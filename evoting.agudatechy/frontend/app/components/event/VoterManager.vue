@@ -221,7 +221,7 @@ const emit = defineEmits<{ changed: [] }>();
 const PER_PAGE = 50;
 const toast = useToast();
 const { confirm } = useConfirm();
-const { voteUrl } = useEventLinks(() => props.event.link_token);
+const { voteUrl } = useEventLinks(() => props.event.link_token, () => props.event.mode);
 
 const loading = ref(true);
 const busy = ref(false);
@@ -482,7 +482,7 @@ async function removeVoter(v: Voter) {
 // ----- WhatsApp (free: opens the organiser's own WhatsApp with the message ready) -----
 function waLink(v: Voter) {
     return whatsappLink(v.phone, voterCodeMessage({
-        eventName: props.event.name, voterName: v.name, code: v.code, voteUrl: voteUrl.value,
+        eventName: props.event.name, voterName: v.name, code: v.code, voteUrl: voteUrl.value, floor: props.event.mode === 'floor',
         endsAt: props.event.ends_at, reminder: !!v.invited_at,
     }));
 }

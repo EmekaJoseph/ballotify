@@ -35,7 +35,7 @@ class SendVoterInvitation implements ShouldQueue
 
         $event = $voter->event;
         $reminder = $this->kind === 'reminder';
-        $voteUrl = rtrim((string) config('app.frontend_url'), '/') . '/vote/' . $event->link_token;
+        $voteUrl = $event->votingUrl();
 
         try {
             Mail::to($voter->email, $voter->name)->send(new VoterInvitation($voter, $event, $voteUrl, $reminder));

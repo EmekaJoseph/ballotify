@@ -22,7 +22,9 @@
             <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#475569;">{{ $event->description }}</p>
           @endif
           <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#475569;">
-            @if ($reminder)
+            @if ($event->isFloor())
+              Use the personal code below for every vote at the meeting: open the link on your phone when voting starts. Please don't share it.
+            @elseif ($reminder)
               Voting is still open and your ballot hasn't been cast yet. Your personal code is below. It works <strong>once</strong>, so please don't share it.
             @else
               Use the personal code below to cast your vote. It works <strong>once</strong>, so please don't share it.

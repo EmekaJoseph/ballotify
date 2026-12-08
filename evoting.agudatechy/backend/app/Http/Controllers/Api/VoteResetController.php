@@ -25,6 +25,7 @@ class VoteResetController extends Controller
     public function store(Request $request, Event $event)
     {
         Gate::authorize('own', $event);
+        $event->ensureStandard(); // not for floor elections
         $data = $request->validate(['confirm_name' => ['required', 'string', 'max:255']]);
 
         $refuse = fn (string $why) => throw ValidationException::withMessages(['reset' => [$why]]);

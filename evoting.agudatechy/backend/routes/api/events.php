@@ -8,6 +8,7 @@
 
 use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\EventController;
+use App\Http\Controllers\Api\FloorController;
 use App\Http\Controllers\Api\MessagingController;
 use App\Http\Controllers\Api\NominationController;
 use App\Http\Controllers\Api\TeamController;
@@ -19,7 +20,7 @@ Route::get('events', [EventController::class, 'index']);
 Route::post('events', [EventController::class, 'store']);
 Route::get('events/{event}', [EventController::class, 'show']);
 Route::patch('events/{event}', [EventController::class, 'update']);
-Route::delete('events/{event}', [EventController::class, 'destroy']);
+Route::delete('events/{event}', [EventController::class, 'destroy'])->middleware('throttle:10,1'); // password check
 Route::get('events/{event}/voting-link', [EventController::class, 'link']);
 Route::get('events/{event}/results', [EventController::class, 'adminResults']);
 Route::get('events/{event}/activity', [EventController::class, 'activity']);
@@ -41,3 +42,17 @@ Route::patch('events/{event}/members/{member}', [TeamController::class, 'update'
 Route::delete('events/{event}/members/{member}', [TeamController::class, 'destroy']);
 
 Route::get('messaging/status', [MessagingController::class, 'status']);
+
+// Floor elections (events.mode = floor): posts voted on one at a time at the meeting.
+Route::get('events/{event}/floor', [FloorController::class, 'show']);
+Route::post('events/{event}/floor/rounds', [FloorController::class, 'storeRound']);
+Route::patch('events/{event}/floor/rounds/{round}', [FloorController::class, 'updateRound']);
+Route::delete('events/{event}/floor/rounds/{round}', [FloorController::class, 'destroyRound']);
+Route::put('events/{event}/floor/rounds/{round}/nominees', [FloorController::class, 'nominees']);
+Route::post('events/{event}/floor/rounds/{round}/nominations', [FloorController::class, 'nominations']);
+Route::post('events/{event}/floor/rounds/{round}/open', [FloorController::class, 'open']);
+Route::post('events/{event}/floor/rounds/{round}/close', [FloorController::class, 'close']);
+Route::post('events/{event}/floor/rounds/{round}/declare', [FloorController::class, 'declare']);
+Route::post('events/{event}/floor/rounds/{round}/follow-up', [FloorController::class, 'followUp']);
+Route::post('events/{event}/floor/end', [FloorController::class, 'end']);
+Route::post('events/{event}/floor/reopen', [FloorController::class, 'reopen']);

@@ -30,6 +30,7 @@ class CandidateController extends Controller
     public function store(Request $request, Event $event)
     {
         Gate::authorize('manage', $event);
+        $event->ensureStandard(); // not for floor elections
         $this->ensureBallotEditable($event);
         $data = $request->validate([
             'category_id' => ['required', 'integer'],
@@ -61,6 +62,7 @@ class CandidateController extends Controller
     public function import(Request $request, Event $event)
     {
         Gate::authorize('manage', $event);
+        $event->ensureStandard(); // not for floor elections
         $this->ensureBallotEditable($event);
         $data = $request->validate([
             'candidates' => ['required', 'array', 'min:1', 'max:2000'],

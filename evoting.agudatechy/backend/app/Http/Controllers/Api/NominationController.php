@@ -197,6 +197,7 @@ class NominationController extends Controller
     public function suggestions(Request $request, Event $event)
     {
         Gate::authorize('manage', $event);
+        $event->ensureStandard(); // not for floor elections
         $data = $request->validate([
             'category_id' => ['required', 'integer'],
             'names' => ['present', 'array', 'max:' . self::MAX_SUGGESTIONS],
@@ -226,6 +227,7 @@ class NominationController extends Controller
     public function promote(Request $request, Event $event)
     {
         Gate::authorize('manage', $event);
+        $event->ensureStandard(); // not for floor elections
         $this->ensureBallotEditable($event);
         $data = $request->validate(['category_id' => ['required', 'integer'], 'name' => ['required', 'string', 'max:255']]);
         $category = Category::where('event_id', $event->id)->findOrFail($data['category_id']);

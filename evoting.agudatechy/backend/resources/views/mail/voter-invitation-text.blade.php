@@ -7,7 +7,11 @@ You're invited to vote in {{ $event->name }}.
 Hello{{ $voter->name ? ' ' . $voter->name : '' }},
 
 Your personal voting code: {{ $voter->code }}
+@if ($event->isFloor())
+(Use it for every vote at the meeting, and please don't share it.)
+@else
 (It works once, so please don't share it.)
+@endif
 
 Vote here: {{ $voteUrl }}
 @if ($event->ends_at)

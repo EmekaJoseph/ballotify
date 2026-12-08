@@ -7,6 +7,7 @@
 
 use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\EventController;
+use App\Http\Controllers\Api\FloorBallotController;
 use App\Http\Controllers\Api\NominationController;
 use App\Http\Controllers\Api\VoteController;
 use App\Http\Controllers\Api\VoterController;
@@ -25,6 +26,12 @@ Route::post('events/{token}/receipt', [EventController::class, 'checkReceipt'])-
 Route::get('events/{token}/nominations', [NominationController::class, 'form'])->middleware('throttle:public');
 // The whole form at once (every category, several names each).
 Route::post('events/{token}/nominations/batch', [NominationController::class, 'storeMany'])->middleware('throttle:20,1');
+
+// Floor elections: the meeting state (polled by every phone), checking a code, voting.
+Route::get('floor/{token}', [FloorBallotController::class, 'state'])->middleware('throttle:floor');
+Route::post('floor/{token}/code', [FloorBallotController::class, 'code'])->middleware('throttle:voting');
+Route::post('floor/{token}/vote', [FloorBallotController::class, 'vote'])->middleware('throttle:voting');
+Route::post('floor/{token}/nominate', [FloorBallotController::class, 'nominate'])->middleware('throttle:voting');
 
 // Results certificates
 Route::get('certificates/{serial}', [CertificateController::class, 'verify'])->middleware('throttle:public');
